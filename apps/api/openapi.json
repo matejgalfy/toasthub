@@ -412,9 +412,9 @@
         ]
       }
     },
-    "/api/v1/admin/toast-of-the-week/{weekStart}/redraw": {
-      "post": {
-        "operationId": "AdminController_redraw",
+    "/api/v1/admin/toast-of-the-week/{weekStart}/results": {
+      "get": {
+        "operationId": "AdminController_getTotwResults",
         "parameters": [
           {
             "name": "weekStart",
@@ -433,7 +433,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ToastOfTheWeekDto_Output"
+                  "$ref": "#/components/schemas/AdminTotwResultsDto_Output"
                 }
               }
             }
@@ -1448,6 +1448,72 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ToastOfTheWeekPageDto_Output"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "Totw"
+        ]
+      }
+    },
+    "/api/v1/toast-of-the-week/vote": {
+      "get": {
+        "operationId": "TotwController_getVoteState",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TotwVoteStateDto_Output"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "Totw"
+        ]
+      },
+      "put": {
+        "operationId": "TotwController_submitVote",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitTotwVoteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TotwVoteStateDto_Output"
                 }
               }
             }
@@ -3324,7 +3390,7 @@
         ],
         "additionalProperties": false
       },
-      "ToastOfTheWeekDto_Output": {
+      "AdminTotwResultsDto_Output": {
         "type": "object",
         "properties": {
           "weekStart": {
@@ -3340,63 +3406,140 @@
               "removed"
             ]
           },
-          "toast": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string",
-                "format": "uuid",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-              },
-              "user": {
-                "type": "object",
-                "properties": {
-                  "id": {
-                    "type": "string",
-                    "format": "uuid",
-                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                  },
-                  "displayName": {
-                    "type": "string"
-                  },
-                  "avatarId": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 8,
-                    "nullable": true
-                  }
-                },
-                "required": [
-                  "id",
-                  "displayName",
-                  "avatarId"
-                ],
-                "additionalProperties": false
-              },
-              "eatenAt": {
-                "type": "string",
-                "format": "date-time",
-                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-              },
-              "photoUrl": {
-                "type": "string",
-                "format": "uri"
-              }
-            },
-            "required": [
-              "id",
-              "user",
-              "eatenAt",
-              "photoUrl"
+          "decisionMethod": {
+            "type": "string",
+            "enum": [
+              "voted",
+              "sole_candidate",
+              "random_fallback",
+              null
             ],
-            "additionalProperties": false,
             "nullable": true
+          },
+          "winningPoints": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "nullable": true
+          },
+          "voterCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "candidates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "rank": {
+                  "type": "integer",
+                  "exclusiveMinimum": true,
+                  "maximum": 9007199254740991,
+                  "minimum": 0
+                },
+                "toastId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "user": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "displayName": {
+                      "type": "string"
+                    },
+                    "avatarId": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 8,
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "displayName",
+                    "avatarId"
+                  ],
+                  "additionalProperties": false
+                },
+                "eatenAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                },
+                "description": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "photoUrl": {
+                  "type": "string",
+                  "format": "uri",
+                  "nullable": true
+                },
+                "removed": {
+                  "type": "boolean"
+                },
+                "photoHidden": {
+                  "type": "boolean"
+                },
+                "isWinner": {
+                  "type": "boolean"
+                },
+                "points": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "firstPlaceVotes": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "secondPlaceVotes": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "thirdPlaceVotes": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "rank",
+                "toastId",
+                "user",
+                "eatenAt",
+                "description",
+                "photoUrl",
+                "removed",
+                "photoHidden",
+                "isWinner",
+                "points",
+                "firstPlaceVotes",
+                "secondPlaceVotes",
+                "thirdPlaceVotes"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
           "weekStart",
           "status",
-          "toast"
+          "decisionMethod",
+          "winningPoints",
+          "voterCount",
+          "candidates"
         ],
         "additionalProperties": false
       },
@@ -4591,12 +4734,36 @@
                   ],
                   "additionalProperties": false,
                   "nullable": true
+                },
+                "decisionMethod": {
+                  "type": "string",
+                  "enum": [
+                    "voted",
+                    "sole_candidate",
+                    "random_fallback",
+                    null
+                  ],
+                  "nullable": true
+                },
+                "winningPoints": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "nullable": true
+                },
+                "voterCount": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
                 }
               },
               "required": [
                 "weekStart",
                 "status",
-                "toast"
+                "toast",
+                "decisionMethod",
+                "winningPoints",
+                "voterCount"
               ],
               "additionalProperties": false
             }
@@ -4610,6 +4777,88 @@
         "required": [
           "items",
           "nextCursor"
+        ],
+        "additionalProperties": false
+      },
+      "TotwVoteStateDto_Output": {
+        "type": "object",
+        "properties": {
+          "weekStart": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "open": {
+            "type": "boolean"
+          },
+          "eligibleCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "candidates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "toastId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "photoUrl": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "description": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "toastId",
+                "photoUrl",
+                "description"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "myVotes": {
+            "type": "array",
+            "maxItems": 3,
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        },
+        "required": [
+          "weekStart",
+          "open",
+          "eligibleCount",
+          "candidates",
+          "myVotes"
+        ],
+        "additionalProperties": false
+      },
+      "SubmitTotwVoteDto": {
+        "type": "object",
+        "properties": {
+          "toastIds": {
+            "maxItems": 3,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        },
+        "required": [
+          "toastIds"
         ],
         "additionalProperties": false
       },
@@ -4789,12 +5038,67 @@
                 ],
                 "additionalProperties": false,
                 "nullable": true
+              },
+              "decisionMethod": {
+                "type": "string",
+                "enum": [
+                  "voted",
+                  "sole_candidate",
+                  "random_fallback",
+                  null
+                ],
+                "nullable": true
+              },
+              "winningPoints": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "nullable": true
+              },
+              "voterCount": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
               }
             },
             "required": [
               "weekStart",
               "status",
-              "toast"
+              "toast",
+              "decisionMethod",
+              "winningPoints",
+              "voterCount"
+            ],
+            "additionalProperties": false,
+            "nullable": true
+          },
+          "totwVoting": {
+            "type": "object",
+            "properties": {
+              "weekStart": {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              "eligibleCount": {
+                "type": "integer",
+                "minimum": 2,
+                "maximum": 9007199254740991
+              },
+              "votableCount": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "hasVoted": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "weekStart",
+              "eligibleCount",
+              "votableCount",
+              "hasVoted"
             ],
             "additionalProperties": false,
             "nullable": true
@@ -4806,7 +5110,8 @@
           "clan",
           "clanStreak",
           "fact",
-          "toastOfTheWeek"
+          "toastOfTheWeek",
+          "totwVoting"
         ],
         "additionalProperties": false
       },
@@ -5118,6 +5423,9 @@
                   "en"
                 ]
               },
+              "totwVoteEmail": {
+                "type": "boolean"
+              },
               "role": {
                 "type": "string",
                 "enum": [
@@ -5146,6 +5454,7 @@
               "displayName",
               "avatarId",
               "locale",
+              "totwVoteEmail",
               "role",
               "onboarded",
               "clanId",
@@ -5179,6 +5488,9 @@
               "sk",
               "en"
             ]
+          },
+          "totwVoteEmail": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false

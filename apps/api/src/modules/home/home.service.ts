@@ -32,14 +32,15 @@ export class HomeService {
       .where(eq(user.id, userId));
     if (!me) throw new AppError('NOT_FOUND', 'User not found');
 
-    const [todayCount, streak, clanStreak, fact, toastOfTheWeek] = await Promise.all([
+    const [todayCount, streak, clanStreak, fact, toastOfTheWeek, totwVoting] = await Promise.all([
       this.countOn(userId, today),
       this.streaks.forUser(userId, today),
       me.clan ? this.streaks.forClan(me.clan.id, today) : null,
       this.facts.forDay(today, me.locale),
       this.totw.lastWeek(today),
+      this.totw.votingSummary(userId),
     ]);
-    return { todayCount, streak, clan: me.clan, clanStreak, fact, toastOfTheWeek };
+    return { todayCount, streak, clan: me.clan, clanStreak, fact, toastOfTheWeek, totwVoting };
   }
 
   private async countOn(userId: string, date: LocalDate): Promise<number> {

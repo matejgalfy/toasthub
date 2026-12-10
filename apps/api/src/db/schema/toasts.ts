@@ -1,13 +1,21 @@
-import { TIME_ZONE, TOAST_SESSION_DESCRIPTION_MAX_LENGTH, ToastStatus } from '@toasthub/shared';
+import {
+  TIME_ZONE,
+  TOAST_SESSION_DESCRIPTION_MAX_LENGTH,
+  ToastStatus,
+  TotwDecisionMethod,
+} from '@toasthub/shared';
 import { sql } from 'drizzle-orm';
 import {
   check,
   date,
   index,
+  integer,
   pgEnum,
   pgTable,
   primaryKey,
+  smallint,
   text,
+  uniqueIndex,
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
@@ -17,6 +25,10 @@ import { clan } from './clans';
 import { createdAt, enumValues, id, timestamptz } from './columns';
 
 export const toastStatusEnum = pgEnum('toast_status', enumValues(ToastStatus));
+export const totwDecisionMethodEnum = pgEnum(
+  'totw_decision_method',
+  enumValues(TotwDecisionMethod),
+);
 
 // One log of 1–10 toasts eaten in one sitting (SPEC §4.3 BR-TOAST-5). Not named `session`, which is Better
 // Auth's table.
@@ -113,9 +125,58 @@ export const toastOfTheWeek = pgTable(
     // Null when no toast was eligible.
     toastId: uuid().references(() => toast.id, { onDelete: 'set null' }),
     drawnAt: timestamptz().defaultNow().notNull(),
-    // Null when the scheduled job drew it; an admin on a redraw.
+    // Legacy column kept nullable for backwards compatibility with older releases and historical rows.
     drawnBy: uuid().references(() => user.id, { onDelete: 'set null' }),
+    // How the winner was decided (SPEC §4.10 BR-TOTW-4); null for `none` or pre-voting legacy rows.
+    decisionMethod: totwDecisionMethodEnum(),
+    // Winner's total ranked points when `decisionMethod = 'voted'`; null otherwise.
+    winningPoints: integer(),
+    // Distinct voters with at least one valid vote in the final tally.
+    voterCount: integer().default(0).notNull(),
     createdAt: createdAt(),
   },
   (t) => [check('toast_of_the_week_monday', sql`extract(isodow from ${t.weekStart}) = 1`)],
+);
+
+// One ranked pick (1st = 3 pts, 2nd = 2 pts, 3rd = 1 pt) cast during Sunday voting (BR-TOTW-2).
+export const totwVote = pgTable(
+  'totw_vote',
+  {
+    weekStart: date().notNull(),
+    voterId: uuid()
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    rank: smallint().notNull(),
+    toastId: uuid()
+      .notNull()
+      .references(() => toast.id, { onDelete: 'cascade' }),
+    createdAt: createdAt(),
+    updatedAt: timestamptz()
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.weekStart, t.voterId, t.rank] }),
+    uniqueIndex('totw_vote_week_voter_toast_idx').on(t.weekStart, t.voterId, t.toastId),
+    index('totw_vote_week_toast_idx').on(t.weekStart, t.toastId),
+    check('totw_vote_monday', sql`extract(isodow from ${t.weekStart}) = 1`),
+    check('totw_vote_rank_range', sql`${t.rank} BETWEEN 1 AND 3`),
+  ],
+);
+
+// Records sent Sunday voting reminder emails so retried jobs never double-email a user (BR-TOTW-3).
+export const totwVoteEmailLog = pgTable(
+  'totw_vote_email_log',
+  {
+    weekStart: date().notNull(),
+    userId: uuid()
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    sentAt: timestamptz().defaultNow().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.weekStart, t.userId] }),
+    check('totw_vote_email_log_monday', sql`extract(isodow from ${t.weekStart}) = 1`),
+  ],
 );

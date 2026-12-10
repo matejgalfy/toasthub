@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { clanAvatarIdSchema } from './clan.js';
 import { streakSchema } from './streak.js';
-import { toastOfTheWeekSchema } from './toast-of-the-week.js';
+import { homeTotwVotingSchema, toastOfTheWeekSchema } from './toast-of-the-week.js';
 
 /** The toast fact of the day in the user's locale (SPEC §4.11). */
 export const factSchema = z.object({
@@ -28,7 +28,9 @@ export const homeResponseSchema = z.object({
   clanStreak: streakSchema.nullable(),
   // Null only while there are no facts at all.
   fact: factSchema.nullable(),
-  // Last week's draw; null until it has run.
+  // Last week's winner; null until finalized.
   toastOfTheWeek: toastOfTheWeekSchema.nullable(),
+  // Active Sunday voting status; null Mon–Sat or when fewer than 2 Mon–Sat toasts are eligible.
+  totwVoting: homeTotwVotingSchema.nullable(),
 });
 export type HomeResponse = z.infer<typeof homeResponseSchema>;

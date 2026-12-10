@@ -16,6 +16,7 @@ export function toMe(row: UserRow, clanId: string | null): Me {
     displayName: row.displayName || null,
     avatarId: row.avatarId,
     locale: row.locale,
+    totwVoteEmail: row.totwVoteEmail,
     role: row.role,
     onboarded: row.displayName !== '',
     clanId,

@@ -97,6 +97,7 @@ export function createAuth({ db, env, sendMagicLink, logger }: AuthDeps) {
           defaultValue: Locale.en,
           input: false,
         },
+        totwVoteEmail: { type: 'boolean', required: false, defaultValue: true, input: false },
         role: {
           type: Object.values(UserRole),
           required: false,

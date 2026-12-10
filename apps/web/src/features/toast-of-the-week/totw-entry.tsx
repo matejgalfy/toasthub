@@ -6,6 +6,7 @@ import {
   type LocalDate,
   type ToastOfTheWeek,
   ToastOfTheWeekStatus,
+  TotwDecisionMethod,
 } from '@toasthub/shared';
 
 import { UserAvatar } from '@/components/user-avatar';
@@ -22,13 +23,28 @@ export function useWeekLabel() {
     });
 }
 
+function useOutcomeLabel(entry: ToastOfTheWeek): string | null {
+  const { t } = useTranslation();
+  if (entry.decisionMethod === TotwDecisionMethod.voted && entry.winningPoints !== null) {
+    return t('totw.wonPoints', { count: entry.winningPoints });
+  }
+  if (entry.decisionMethod === TotwDecisionMethod.random_fallback) {
+    return t('totw.randomFallback');
+  }
+  if (entry.decisionMethod === TotwDecisionMethod.sole_candidate) {
+    return t('totw.soleCandidate');
+  }
+  return null;
+}
+
 /**
- * One drawn week: the winning photo and its owner, or why there is none (SPEC §4.10). On home the photo
- * is usually the largest thing on screen, so `eager` loads it at once instead of after layout (LCP).
+ * One finalized week: the winning photo, its owner and outcome, or why there is none (SPEC §4.10).
+ * On home the photo is usually the largest thing on screen, so `eager` loads it at once (LCP).
  */
 export function TotwEntry({ entry, eager = false }: { entry: ToastOfTheWeek; eager?: boolean }) {
   const { t } = useTranslation();
   const week = useWeekLabel()(entry.weekStart);
+  const outcome = useOutcomeLabel(entry);
 
   if (entry.status !== ToastOfTheWeekStatus.won || !entry.toast) {
     return (
@@ -57,7 +73,9 @@ export function TotwEntry({ entry, eager = false }: { entry: ToastOfTheWeek; eag
           <Link to={`/u/${user.id}`} className="font-medium wrap-break-word hover:underline">
             {user.displayName}
           </Link>
-          <span className="text-xs text-muted-foreground">{week}</span>
+          <span className="text-xs text-muted-foreground">
+            {outcome ? `${week} · ${outcome}` : week}
+          </span>
         </div>
       </div>
     </div>

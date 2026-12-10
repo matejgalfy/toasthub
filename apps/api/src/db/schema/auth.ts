@@ -48,6 +48,7 @@ export const user = pgTable(
       .notNull(),
     avatarId: smallint(),
     locale: localeEnum().default(Locale.en).notNull(),
+    totwVoteEmail: boolean().default(true).notNull(),
     profileVisibility: profileVisibilityEnum().default('public').notNull(),
     role: userRoleEnum().default(UserRole.user).notNull(),
     status: userStatusEnum().default(UserStatus.active).notNull(),

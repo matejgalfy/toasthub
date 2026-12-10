@@ -12,6 +12,8 @@ import {
   toast,
   toastOfTheWeek,
   toastSession,
+  totwVote,
+  totwVoteEmailLog,
   user,
   userAchievement,
 } from './index';
@@ -221,5 +223,52 @@ describe('toast_of_the_week', () => {
       await pgCode(db.insert(toastOfTheWeek).values({ weekStart: '2026-10-26' })),
     ).toBeUndefined();
     expect(await pgCode(db.insert(toastOfTheWeek).values({ weekStart: '2026-10-27' }))).toBe(CHECK);
+  });
+
+  it('enforces Monday, rank 1..3 and unique toast per voter on totw_vote', async () => {
+    const sessionId = await createSession();
+    const [t] = await db.insert(toast).values({ userId: annId, sessionId }).returning();
+    if (!t) throw new Error('No toast');
+
+    expect(
+      await pgCode(
+        db
+          .insert(totwVote)
+          .values({ weekStart: '2026-10-27', voterId: bobId, rank: 1, toastId: t.id }),
+      ),
+    ).toBe(CHECK);
+    expect(
+      await pgCode(
+        db
+          .insert(totwVote)
+          .values({ weekStart: '2026-10-26', voterId: bobId, rank: 4, toastId: t.id }),
+      ),
+    ).toBe(CHECK);
+    expect(
+      await pgCode(
+        db
+          .insert(totwVote)
+          .values({ weekStart: '2026-10-26', voterId: bobId, rank: 1, toastId: t.id }),
+      ),
+    ).toBeUndefined();
+    expect(
+      await pgCode(
+        db
+          .insert(totwVote)
+          .values({ weekStart: '2026-10-26', voterId: bobId, rank: 2, toastId: t.id }),
+      ),
+    ).toBe(UNIQUE);
+  });
+
+  it('enforces Monday and one row per user/week on totw_vote_email_log', async () => {
+    expect(
+      await pgCode(db.insert(totwVoteEmailLog).values({ weekStart: '2026-10-27', userId: annId })),
+    ).toBe(CHECK);
+    expect(
+      await pgCode(db.insert(totwVoteEmailLog).values({ weekStart: '2026-10-26', userId: annId })),
+    ).toBeUndefined();
+    expect(
+      await pgCode(db.insert(totwVoteEmailLog).values({ weekStart: '2026-10-26', userId: annId })),
+    ).toBe(UNIQUE);
   });
 });

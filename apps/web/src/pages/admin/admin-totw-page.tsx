@@ -1,171 +1,233 @@
-import { useInfiniteQuery } from '@tanstack/react-query';
-import { useCallback, useId, useState, type SubmitEvent } from 'react';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { ChevronDown, ChevronUp } from 'lucide-react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
+import { Link } from 'react-router';
 
-import { addDays, isoWeekday, type LocalDate, localDate, weekStart } from '@toasthub/shared';
+import {
+  type AdminTotwCandidateResult,
+  type LocalDate,
+  type ToastOfTheWeek,
+  TotwDecisionMethod,
+} from '@toasthub/shared';
 
-import { ApiError } from '@/api/errors';
-import { ConfirmDialog } from '@/components/confirm-dialog';
 import { LoadMore } from '@/components/load-more';
 import { PageHeader } from '@/components/page-header';
 import { PageSpinner } from '@/components/page-spinner';
 import { QueryError } from '@/components/query-error';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { useRedraw } from '@/features/admin/admin-api';
+import { UserAvatar } from '@/components/user-avatar';
+import { adminTotwResultsQueryOptions } from '@/features/admin/admin-api';
 import { totwHistoryQueryOptions } from '@/features/toast-of-the-week/totw-api';
 import { TotwEntry, useWeekLabel } from '@/features/toast-of-the-week/totw-entry';
 
-/** Past draws with a redraw for each, and a draw for any ended week (SPEC §4.13). */
+/** Read-only Toast of the week history and detailed voting results (SPEC §4.10 BR-TOTW-5, §4.13). */
 export function AdminTotwPage() {
   const { t } = useTranslation();
-  const weekLabel = useWeekLabel();
-  const redraw = useRedraw();
-  const [confirming, setConfirming] = useState<LocalDate | null>(null);
-
-  const ask = (week: LocalDate) => {
-    redraw.reset();
-    setConfirming(week);
-  };
-
-  return (
-    <>
-      <PageHeader title={t('admin.nav.totw')} />
-      <div className="flex flex-col gap-6">
-        <DrawForm onDraw={ask} />
-        <History onRedraw={ask} />
-      </div>
-      <ConfirmDialog
-        open={confirming !== null}
-        onCancel={() => {
-          setConfirming(null);
-        }}
-        onConfirm={() => {
-          if (confirming === null) return;
-          redraw.mutate(confirming, {
-            onSuccess: () => {
-              setConfirming(null);
-              toast.success(t('admin.totw.done'));
-            },
-          });
-        }}
-        title={t('admin.totw.confirmTitle', { week: confirming ? weekLabel(confirming) : '' })}
-        description={t('admin.totw.confirmDescription')}
-        confirmLabel={t('admin.totw.redraw')}
-        variant="default"
-        pending={redraw.isPending}
-        error={redraw.error}
-        // The only conflict: the week hasn't ended yet (SPEC §12 D51).
-        errorMessage={
-          redraw.error instanceof ApiError && redraw.error.status === 409
-            ? t('admin.totw.notOver')
-            : undefined
-        }
-      />
-    </>
-  );
-}
-
-/** Any ended week by its Monday; last week by default. */
-function DrawForm({ onDraw }: { onDraw: (week: LocalDate) => void }) {
-  const { t } = useTranslation();
-  const id = useId();
-  const [week, setWeek] = useState(() => addDays(weekStart(localDate(new Date())), -7));
-  const [notMonday, setNotMonday] = useState(false);
-
-  const submit = (event: SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const monday = /^\d{4}-\d{2}-\d{2}$/.test(week) && isoWeekday(week) === 1;
-    setNotMonday(!monday);
-    if (monday) onDraw(week);
-  };
-
-  return (
-    <Card className="max-w-xl">
-      <CardContent>
-        <form noValidate onSubmit={submit} className="flex flex-col gap-3">
-          <h2 className="font-semibold">{t('admin.totw.drawHeading')}</h2>
-          <div className="flex flex-wrap items-end gap-3">
-            <div className="flex flex-col gap-2">
-              <Label htmlFor={`${id}-week`}>{t('admin.totw.week')}</Label>
-              <Input
-                id={`${id}-week`}
-                type="date"
-                className="w-44"
-                value={week}
-                aria-invalid={notMonday}
-                aria-describedby={`${id}-week-hint`}
-                onChange={(event) => {
-                  setWeek(event.target.value);
-                  setNotMonday(false);
-                }}
-              />
-            </div>
-            <Button type="submit" variant="outline">
-              {t('admin.totw.draw')}
-            </Button>
-          </div>
-          <p
-            id={`${id}-week-hint`}
-            className={notMonday ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}
-          >
-            {notMonday ? t('admin.totw.notMonday') : t('admin.totw.drawHint')}
-          </p>
-        </form>
-      </CardContent>
-    </Card>
-  );
-}
-
-function History({ onRedraw }: { onRedraw: (week: LocalDate) => void }) {
-  const { t } = useTranslation();
-  const weekLabel = useWeekLabel();
   const history = useInfiniteQuery(totwHistoryQueryOptions);
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = history;
   const loadMore = useCallback(() => {
     if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
-  if (history.isPending) return <PageSpinner className="min-h-40" />;
-  if (history.isError) {
-    return <QueryError error={history.error} onRetry={() => void history.refetch()} />;
+  if (history.isPending) {
+    return (
+      <>
+        <PageHeader title={t('admin.nav.totw')} />
+        <PageSpinner className="min-h-40" />
+      </>
+    );
   }
+  if (history.isError) {
+    return (
+      <>
+        <PageHeader title={t('admin.nav.totw')} />
+        <QueryError error={history.error} onRetry={() => void history.refetch()} />
+      </>
+    );
+  }
+
   const items = history.data.pages.flatMap((page) => page.items);
   return (
-    <section className="flex flex-col gap-3">
-      <h2 className="font-semibold">{t('admin.totw.history')}</h2>
-      {items.length === 0 ? (
-        <p className="text-muted-foreground">{t('totw.empty')}</p>
-      ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-          {items.map((entry) => (
-            <li key={entry.weekStart}>
-              <Card className="h-full py-4">
-                <CardContent className="flex flex-col gap-3 px-4">
-                  <TotwEntry entry={entry} />
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="self-start"
-                    aria-label={t('admin.totw.redrawLabel', { week: weekLabel(entry.weekStart) })}
-                    onClick={() => {
-                      onRedraw(entry.weekStart);
-                    }}
-                  >
-                    {t('admin.totw.redraw')}
-                  </Button>
-                </CardContent>
-              </Card>
-            </li>
-          ))}
-        </ul>
-      )}
-      {hasNextPage && (
-        <LoadMore label={t('totw.loadMore')} onLoad={loadMore} loading={isFetchingNextPage} />
-      )}
-    </section>
+    <>
+      <PageHeader title={t('admin.nav.totw')} />
+      <section className="flex flex-col gap-4">
+        <h2 className="font-semibold">{t('admin.totw.history')}</h2>
+        {items.length === 0 ? (
+          <p className="text-muted-foreground">{t('totw.empty')}</p>
+        ) : (
+          <ul className="flex flex-col gap-4">
+            {items.map((entry) => (
+              <li key={entry.weekStart}>
+                <WeekResultCard entry={entry} />
+              </li>
+            ))}
+          </ul>
+        )}
+        {hasNextPage && (
+          <LoadMore label={t('totw.loadMore')} onLoad={loadMore} loading={isFetchingNextPage} />
+        )}
+      </section>
+    </>
+  );
+}
+
+function decisionMethodLabel(
+  t: ReturnType<typeof useTranslation>['t'],
+  method: TotwDecisionMethod | null,
+): string {
+  switch (method) {
+    case TotwDecisionMethod.voted:
+      return t('admin.totw.methodVoted');
+    case TotwDecisionMethod.sole_candidate:
+      return t('admin.totw.methodSole');
+    case TotwDecisionMethod.random_fallback:
+      return t('admin.totw.methodRandom');
+    case null:
+      return t('admin.totw.methodLegacy');
+  }
+}
+
+function WeekResultCard({ entry }: { entry: ToastOfTheWeek }) {
+  const { t } = useTranslation();
+  const weekLabel = useWeekLabel()(entry.weekStart);
+  const [expanded, setExpanded] = useState(false);
+
+  return (
+    <Card className="py-4">
+      <CardContent className="flex flex-col gap-4 px-4">
+        <div className="grid gap-4 md:grid-cols-[14rem_1fr]">
+          <TotwEntry entry={entry} />
+          <div className="flex flex-col justify-between gap-3">
+            <div className="flex flex-col gap-1">
+              <h3 className="font-semibold">{weekLabel}</h3>
+              <p className="text-sm text-muted-foreground">
+                {decisionMethodLabel(t, entry.decisionMethod)} ·{' '}
+                {t('totw.voters', { count: entry.voterCount })}
+              </p>
+            </div>
+            <div>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                aria-expanded={expanded}
+                onClick={() => {
+                  setExpanded((open) => !open);
+                }}
+              >
+                {expanded ? (
+                  <>
+                    <ChevronUp className="size-4" aria-hidden="true" />
+                    {t('admin.totw.hideResults')}
+                  </>
+                ) : (
+                  <>
+                    <ChevronDown className="size-4" aria-hidden="true" />
+                    {t('admin.totw.showResults')}
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        </div>
+        {expanded && <DetailedResults weekStart={entry.weekStart} />}
+      </CardContent>
+    </Card>
+  );
+}
+
+function DetailedResults({ weekStart }: { weekStart: LocalDate }) {
+  const { t } = useTranslation();
+  const query = useQuery(adminTotwResultsQueryOptions(weekStart));
+
+  if (query.isPending) return <PageSpinner className="min-h-24" />;
+  if (query.isError) {
+    return <QueryError error={query.error} onRetry={() => void query.refetch()} />;
+  }
+
+  const { candidates } = query.data;
+  if (candidates.length === 0) {
+    return <p className="text-sm text-muted-foreground">{t('admin.totw.noCandidates')}</p>;
+  }
+
+  return (
+    <div className="flex flex-col gap-3 border-t border-border pt-4">
+      <p className="text-xs text-muted-foreground">{t('admin.totw.secretBallotsNote')}</p>
+      <ol className="flex flex-col gap-3">
+        {candidates.map((candidate) => (
+          <li key={candidate.toastId}>
+            <CandidateResultRow candidate={candidate} />
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+function CandidateResultRow({ candidate }: { candidate: AdminTotwCandidateResult }) {
+  const { t } = useTranslation();
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 p-3">
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="w-7 text-center text-sm font-semibold text-muted-foreground">
+          #{candidate.rank}
+        </span>
+        {candidate.photoUrl && (
+          <img
+            src={candidate.photoUrl}
+            alt={t('totw.photoAlt', { name: candidate.user.displayName })}
+            loading="lazy"
+            className="size-14 shrink-0 rounded-md bg-muted object-cover"
+          />
+        )}
+        <div className="flex min-w-0 flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <UserAvatar
+              name={candidate.user.displayName}
+              avatarId={candidate.user.avatarId}
+              size="sm"
+            />
+            <Link
+              to={`/u/${candidate.user.id}`}
+              className="font-medium wrap-break-word hover:underline"
+            >
+              {candidate.user.displayName}
+            </Link>
+            {candidate.isWinner && (
+              <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-medium text-primary-foreground">
+                {t('admin.totw.winnerBadge')}
+              </span>
+            )}
+            {candidate.removed && (
+              <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-medium text-secondary-foreground">
+                {t('admin.totw.removedBadge')}
+              </span>
+            )}
+            {candidate.photoHidden && (
+              <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-medium text-secondary-foreground">
+                {t('admin.totw.hiddenBadge')}
+              </span>
+            )}
+          </div>
+          {candidate.description && (
+            <p className="text-xs wrap-anywhere whitespace-pre-wrap text-muted-foreground">
+              {candidate.description}
+            </p>
+          )}
+        </div>
+      </div>
+      <div className="flex flex-col items-end gap-0.5 text-right">
+        <span className="font-semibold">{t('admin.totw.points', { count: candidate.points })}</span>
+        <span className="text-xs text-muted-foreground">
+          {t('admin.totw.breakdown', {
+            first: candidate.firstPlaceVotes,
+            second: candidate.secondPlaceVotes,
+            third: candidate.thirdPlaceVotes,
+          })}
+        </span>
+      </div>
+    </div>
   );
 }

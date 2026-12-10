@@ -3,11 +3,11 @@ import {
   addDays,
   type AdminClanResponse,
   type AdminMetrics,
+  type AdminTotwResults,
   type AdminUserPage,
   type AdminUserResponse,
   type AppSettingsResponse,
   localDate,
-  type ToastOfTheWeek,
 } from '@toasthub/shared';
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -23,6 +23,7 @@ import {
   flag,
   session,
   toastOfTheWeek,
+  totwVote,
   user,
 } from '../../db/schema';
 import { previousWeekStart } from '../totw/totw-draw';
@@ -96,7 +97,7 @@ describe('admin access', () => {
     ['GET', '/settings'],
     ['PATCH', '/settings', { clanMaxMembers: 20 }],
     ['GET', '/metrics'],
-    ['POST', '/toast-of-the-week/2026-10-19/redraw'],
+    ['GET', '/toast-of-the-week/2026-10-19/results'],
   ];
 
   it('is 403 for users and 401 without a session on every route', async () => {
@@ -316,37 +317,86 @@ describe('GET /admin/metrics', () => {
   });
 });
 
-describe('POST /admin/toast-of-the-week/:weekStart/redraw', () => {
-  it('draws the week again and records the admin', async () => {
+describe('GET /admin/toast-of-the-week/:weekStart/results (BR-TOTW-5)', () => {
+  it('returns read-only detailed results for a finalized week without voter identities, and removes redraw', async () => {
     const lastWeek = previousWeekStart(localDate(new Date()));
-    const [winner] = await insertToasts(db, [
+    const [tAnn, tBob] = await insertToasts(db, [
       {
         userId: ann.userId,
-        eatenAt: new Date(`${addDays(lastWeek, 2)}T10:00:00Z`),
-        photoKey: 'toasts/ann/winner.webp',
+        eatenAt: new Date(`${addDays(lastWeek, 1)}T10:00:00Z`),
+        photoKey: 'toasts/ann/a.webp',
+      },
+      {
+        userId: bob.userId,
+        eatenAt: new Date(`${addDays(lastWeek, 3)}T10:00:00Z`),
+        photoKey: 'toasts/bob/b.webp',
       },
     ]);
-    await db.insert(toastOfTheWeek).values({ weekStart: lastWeek, toastId: null });
+    if (!tAnn || !tBob) throw new Error('No toasts');
+    await db.insert(totwVote).values([
+      { weekStart: lastWeek, voterId: admin.userId, rank: 1, toastId: tBob.id },
+      { weekStart: lastWeek, voterId: admin.userId, rank: 2, toastId: tAnn.id },
+      { weekStart: lastWeek, voterId: ann.userId, rank: 1, toastId: tBob.id },
+    ]);
+    await db.insert(toastOfTheWeek).values({
+      weekStart: lastWeek,
+      toastId: tBob.id,
+      decisionMethod: 'voted',
+      winningPoints: 6,
+      voterCount: 2,
+    });
 
-    const res = await call(admin, 'POST', `/toast-of-the-week/${lastWeek}/redraw`);
+    const res = await call(admin, 'GET', `/toast-of-the-week/${lastWeek}/results`);
     expect(res.statusCode).toBe(200);
-    expect(res.json<ToastOfTheWeek>()).toMatchObject({
+    const body = res.json<AdminTotwResults>();
+    expect(body).toMatchObject({
       weekStart: lastWeek,
       status: 'won',
-      toast: { id: winner?.id, user: { id: ann.userId, displayName: 'Ann' } },
+      decisionMethod: 'voted',
+      winningPoints: 6,
+      voterCount: 2,
     });
-    const [row] = await db.select().from(toastOfTheWeek);
-    expect(row).toMatchObject({ toastId: winner?.id, drawnBy: admin.userId });
+    expect(body.candidates).toEqual([
+      expect.objectContaining({
+        rank: 1,
+        toastId: tBob.id,
+        user: { id: bob.userId, displayName: 'Bob', avatarId: null },
+        isWinner: true,
+        points: 6,
+        firstPlaceVotes: 2,
+        secondPlaceVotes: 0,
+        thirdPlaceVotes: 0,
+        removed: false,
+        photoHidden: false,
+      }),
+      expect.objectContaining({
+        rank: 2,
+        toastId: tAnn.id,
+        user: { id: ann.userId, displayName: 'Ann', avatarId: null },
+        isWinner: false,
+        points: 2,
+        firstPlaceVotes: 0,
+        secondPlaceVotes: 1,
+        thirdPlaceVotes: 0,
+        removed: false,
+        photoHidden: false,
+      }),
+    ]);
+
+    // Redraw endpoint is gone (BR-TOTW-5).
+    expect((await call(admin, 'POST', `/toast-of-the-week/${lastWeek}/redraw`)).statusCode).toBe(
+      404,
+    );
   });
 
-  it('refuses a day that is not a Monday and a week that has not ended', async () => {
+  it('refuses a non-Monday with 400 and an unfinalized week with 404', async () => {
     const thisWeek = addDays(previousWeekStart(localDate(new Date())), 7);
     expect(
-      (await call(admin, 'POST', `/toast-of-the-week/${addDays(thisWeek, -6)}/redraw`)).statusCode,
+      (await call(admin, 'GET', `/toast-of-the-week/${addDays(thisWeek, -6)}/results`)).statusCode,
     ).toBe(400);
-    expect((await call(admin, 'POST', `/toast-of-the-week/${thisWeek}/redraw`)).statusCode).toBe(
-      409,
+    expect((await call(admin, 'GET', '/toast-of-the-week/monday/results')).statusCode).toBe(400);
+    expect((await call(admin, 'GET', `/toast-of-the-week/${thisWeek}/results`)).statusCode).toBe(
+      404,
     );
-    expect((await call(admin, 'POST', '/toast-of-the-week/monday/redraw')).statusCode).toBe(400);
   });
 });

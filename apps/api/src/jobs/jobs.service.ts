@@ -26,7 +26,8 @@ export class JobsService implements OnApplicationBootstrap, BeforeApplicationShu
   ) {}
 
   private readonly handlers: Record<JobName, () => Promise<unknown>> = {
-    [JobName.totwDraw]: () => this.totw.drawPreviousWeek(),
+    [JobName.totwDraw]: () => this.totw.finalizePreviousWeek(),
+    [JobName.totwVoteEmail]: () => this.totw.sendVoteReminders(),
     [JobName.cleanupVerifications]: async () => ({
       deleted: await this.cleanup.deleteExpiredVerifications(),
     }),

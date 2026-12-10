@@ -8,6 +8,7 @@ import { userSummarySchema } from './profile.js';
 import { appSettingsSchema } from './settings.js';
 import { localDateSchema } from './time.js';
 import { toastStatusSchema } from './toast.js';
+import { toastOfTheWeekStatusSchema, totwDecisionMethodSchema } from './toast-of-the-week.js';
 import { avatarIdSchema, userRoleSchema, userStatusSchema } from './user.js';
 
 // Admin routes (SPEC §4.13, §8 `/admin/*`). Only admins get these shapes, so they may carry emails.
@@ -188,5 +189,35 @@ export type AdminMetrics = z.infer<typeof adminMetricsSchema>;
 
 // ---- Toast of the week ----
 
-export const redrawParamsSchema = z.object({ weekStart: localDateSchema });
-export type RedrawParams = z.infer<typeof redrawParamsSchema>;
+export const adminTotwWeekParamsSchema = z.object({ weekStart: localDateSchema });
+export type AdminTotwWeekParams = z.infer<typeof adminTotwWeekParamsSchema>;
+
+/** One candidate row in a finalized week's read-only admin results (BR-TOTW-5). */
+export const adminTotwCandidateResultSchema = z.object({
+  // Competition rank by (points, 1st-place votes, 2nd-place votes): ties share a rank (1, 1, 3).
+  rank: z.int().positive(),
+  toastId: z.uuid(),
+  user: userSummarySchema,
+  eatenAt: z.iso.datetime(),
+  description: z.string().nullable(),
+  photoUrl: z.url().nullable(),
+  removed: z.boolean(),
+  photoHidden: z.boolean(),
+  isWinner: z.boolean(),
+  points: z.int().nonnegative(),
+  firstPlaceVotes: z.int().nonnegative(),
+  secondPlaceVotes: z.int().nonnegative(),
+  thirdPlaceVotes: z.int().nonnegative(),
+});
+export type AdminTotwCandidateResult = z.infer<typeof adminTotwCandidateResultSchema>;
+
+/** Read-only detailed results for a finalized week; ballots stay secret (BR-TOTW-5). */
+export const adminTotwResultsSchema = z.object({
+  weekStart: localDateSchema,
+  status: toastOfTheWeekStatusSchema,
+  decisionMethod: totwDecisionMethodSchema.nullable(),
+  winningPoints: z.int().nonnegative().nullable(),
+  voterCount: z.int().nonnegative(),
+  candidates: z.array(adminTotwCandidateResultSchema),
+});
+export type AdminTotwResults = z.infer<typeof adminTotwResultsSchema>;

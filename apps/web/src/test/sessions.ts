@@ -11,6 +11,7 @@ export const testUser: Me = {
   displayName: 'Toast Tester',
   avatarId: 1,
   locale: 'en',
+  totwVoteEmail: true,
   role: 'user',
   onboarded: true,
   clanId: null,

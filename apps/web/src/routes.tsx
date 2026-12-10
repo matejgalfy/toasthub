@@ -28,6 +28,7 @@ import { NotFoundPage } from '@/pages/not-found-page';
 import { OnboardingPage } from '@/pages/onboarding-page';
 import { ProfilePage } from '@/pages/profile-page';
 import { SettingsPage } from '@/pages/settings-page';
+import { VotePage } from '@/pages/vote-page';
 
 // The route tree from SPEC §9.
 export const routes: RouteObject[] = [
@@ -55,6 +56,7 @@ export const routes: RouteObject[] = [
         element: <AppLayout />,
         children: [
           { path: 'home', element: <HomePage /> },
+          { path: 'vote', element: <VotePage /> },
           { path: 'toasts', element: <MyToastsPage /> },
           { path: 'leaderboards', element: <LeaderboardsPage /> },
           { path: 'clans', element: <ClansPage /> },

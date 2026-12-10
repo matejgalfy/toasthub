@@ -57,6 +57,7 @@ describe('worker jobs', () => {
         .sort((a, b) => a.name.localeCompare(b.name)),
     );
     expect(JOB_SCHEDULES[JobName.totwDraw]).toBe('0 0 * * 1');
+    expect(JOB_SCHEDULES[JobName.totwVoteEmail]).toBe('0 9 * * 0');
   });
 
   it(

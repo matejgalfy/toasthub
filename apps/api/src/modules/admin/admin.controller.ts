@@ -20,6 +20,9 @@ import {
   adminFlagResponseSchema,
   type AdminMetrics,
   adminMetricsSchema,
+  type AdminTotwResults,
+  adminTotwResultsSchema,
+  adminTotwWeekParamsSchema,
   adminUpdateClanSchema,
   adminUserListQuerySchema,
   type AdminUserPage,
@@ -32,11 +35,8 @@ import {
   type ClanResponse,
   clanParamsSchema,
   flagParamsSchema,
-  redrawParamsSchema,
   resolveFlagSchema,
   setUserStatusSchema,
-  type ToastOfTheWeek,
-  toastOfTheWeekSchema,
   updateAppSettingsSchema,
 } from '@toasthub/shared';
 import { createZodDto, ZodResponse } from 'nestjs-zod';
@@ -67,8 +67,8 @@ class AdminClanResponseDto extends createZodDto(adminClanResponseSchema) {}
 class UpdateAppSettingsDto extends createZodDto(updateAppSettingsSchema) {}
 class AppSettingsResponseDto extends createZodDto(appSettingsResponseSchema) {}
 class AdminMetricsDto extends createZodDto(adminMetricsSchema) {}
-class RedrawParamsDto extends createZodDto(redrawParamsSchema) {}
-class ToastOfTheWeekDto extends createZodDto(toastOfTheWeekSchema) {}
+class AdminTotwWeekParamsDto extends createZodDto(adminTotwWeekParamsSchema) {}
+class AdminTotwResultsDto extends createZodDto(adminTotwResultsSchema) {}
 
 /** SPEC §8 `/admin/*`: admins only (403 for everyone else). */
 @ApiCookieAuth()
@@ -160,14 +160,10 @@ export class AdminController {
     return this.metrics.get();
   }
 
-  /** Draws the week again, replacing its winner. 400 unless a Monday, 409 before the week has ended. */
-  @Post('toast-of-the-week/:weekStart/redraw')
-  @HttpCode(200)
-  @ZodResponse({ status: 200, type: ToastOfTheWeekDto })
-  redraw(
-    @CurrentUser() admin: AuthUser,
-    @Param() params: RedrawParamsDto,
-  ): Promise<ToastOfTheWeek> {
-    return this.totw.redraw(admin.id, params.weekStart);
+  /** Read-only detailed voting results for a finalized week; 400 unless Monday, 404 before close. */
+  @Get('toast-of-the-week/:weekStart/results')
+  @ZodResponse({ status: 200, type: AdminTotwResultsDto })
+  getTotwResults(@Param() params: AdminTotwWeekParamsDto): Promise<AdminTotwResults> {
+    return this.totw.adminResults(params.weekStart);
   }
 }

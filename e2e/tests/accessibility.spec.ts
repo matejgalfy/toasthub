@@ -62,6 +62,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
       for (const path of [
         '/home',
+        '/vote',
         '/toasts',
         '/leaderboards',
         '/clans',

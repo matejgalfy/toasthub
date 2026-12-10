@@ -11,6 +11,7 @@ const home: HomeResponse = {
   clanStreak: { current: 2, longest: 4 },
   fact: null,
   toastOfTheWeek: null,
+  totwVoting: null,
 };
 
 describe('withLoggedToasts', () => {
