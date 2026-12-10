@@ -20,6 +20,7 @@ const home: HomeResponse = {
   clanStreak: null,
   fact: { id: 1, text: 'Toast was invented to rescue stale bread.' },
   toastOfTheWeek: null,
+  totwVoting: null,
 };
 
 const created: ToastSessionChangeResponse = {
@@ -152,7 +153,7 @@ describe('HomePage', () => {
     expect(screen.getByRole('heading', { name: 'Toast of the week' })).toBeInTheDocument();
     expect(
       screen.getByText(
-        'No winner yet. Every Monday one photo toast from the week before is drawn.',
+        'No winner yet. Every Sunday you vote on Monday–Saturday photo toasts, and the winner appears on Monday.',
       ),
     ).toBeVisible();
     expect(screen.queryByRole('group', { name: 'Today' })).not.toBeInTheDocument();
@@ -160,13 +161,16 @@ describe('HomePage', () => {
     expect(screen.queryByRole('link', { name: 'All winners' })).not.toBeInTheDocument();
   });
 
-  it("shows last week's Toast of the week", async () => {
+  it("shows last week's Toast of the week with winning points and Sunday voting card when open", async () => {
     mockApi(() =>
       jsonResponse(200, {
         ...home,
         toastOfTheWeek: {
           weekStart: '2026-10-19',
           status: 'won',
+          decisionMethod: 'voted',
+          winningPoints: 9,
+          voterCount: 4,
           toast: {
             id: '01900000-0000-7000-8000-000000000101',
             user: {
@@ -178,6 +182,12 @@ describe('HomePage', () => {
             photoUrl: 'https://photos.test/winner.webp',
           },
         },
+        totwVoting: {
+          weekStart: '2026-10-26',
+          eligibleCount: 5,
+          votableCount: 4,
+          hasVoted: false,
+        },
       } satisfies HomeResponse),
     );
     renderHome();
@@ -187,6 +197,30 @@ describe('HomePage', () => {
       'href',
       '/u/01900000-0000-7000-8000-000000000b0b',
     );
+    expect(screen.getByText(/Won with 9 pts/)).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Vote for Toast of the week' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Vote now' })).toHaveAttribute('href', '/vote');
+  });
+
+  it('shows voted status on the Sunday voting card when caller already voted', async () => {
+    mockApi(() =>
+      jsonResponse(200, {
+        ...home,
+        totwVoting: {
+          weekStart: '2026-10-26',
+          eligibleCount: 3,
+          votableCount: 2,
+          hasVoted: true,
+        },
+      } satisfies HomeResponse),
+    );
+    renderHome();
+
+    expect(await screen.findByRole('link', { name: 'Change your vote' })).toHaveAttribute(
+      'href',
+      '/vote',
+    );
+    expect(screen.getByText('Vote saved')).toBeVisible();
   });
 
   it('hides the clan streak outside a clan', async () => {

@@ -35,7 +35,13 @@ describe('GET /me', () => {
     const res = await app.inject({ url: '/api/v1/me', headers: { cookie: ann.cookie } });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toMatchObject({
-      user: { id: ann.userId, email: 'ann@example.com', onboarded: false, clanId: null },
+      user: {
+        id: ann.userId,
+        email: 'ann@example.com',
+        onboarded: false,
+        clanId: null,
+        totwVoteEmail: true,
+      },
     });
   });
 
@@ -79,12 +85,18 @@ describe('PATCH /me', () => {
     expect(me.json()).toEqual(res.json());
   });
 
-  it('changes single fields and clears the avatar', async () => {
+  it('changes single fields, toggles totwVoteEmail and clears the avatar', async () => {
     expect((await patchMe({ displayName: 'Ann', avatarId: 8 })).statusCode).toBe(200);
-    const res = await patchMe({ locale: 'sk', avatarId: null });
+    const res = await patchMe({ locale: 'sk', avatarId: null, totwVoteEmail: false });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toMatchObject({
-      user: { displayName: 'Ann', avatarId: null, locale: 'sk', onboarded: true },
+      user: {
+        displayName: 'Ann',
+        avatarId: null,
+        locale: 'sk',
+        totwVoteEmail: false,
+        onboarded: true,
+      },
     });
   });
 

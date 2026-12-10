@@ -1,6 +1,6 @@
 # Toasthub — Specification
 
-> Status: Approved | Last updated: 2026-11-15
+> Status: Approved | Last updated: 2026-12-10
 > This file defines WHAT to build and WHY. Coding conventions and HOW-to-work rules live in `AGENTS.md`.
 
 ---
@@ -8,7 +8,7 @@
 ## 1. Overview
 Toasthub is a mobile-first web app where users track and compete over who eats the most toasts. Users log toasts
 in sessions (how many they ate in one sitting, with a photo), build daily streaks, earn achievements, join clans, compete on leaderboards and see personal
-statistics. Every week a random photo toast is picked as **Toast of the week**, and every day the app shows a
+statistics. Every week, users vote on Sunday to pick **Toast of the week** from Monday–Saturday photo toasts, and every day the app shows a
 **toast fact of the day**. Home also has a global feed of everyone's toast sessions.
 
 Audience: a group of friends, growing to ~300 daily users (50–1,000 users in year one), Slovak and English speaking.
@@ -26,7 +26,7 @@ architecture, tests and documentation are first-class requirements.
 
 **Non-goals (explicitly out of scope for v1)**
 - Native iOS / Android apps (the API must be ready for them, see §12 D3)
-- Emails other than the magic-link login ( Wrapped, reminders, digests, notifications)
+- Emails other than the magic-link login and the opt-out Sunday Toast of the week voting reminder (Wrapped, daily reminders, digests)
 - Wrapped summaries (monthly / yearly), in any form
 - Push notifications
 - AI moderation (planned for a later version, see §13)
@@ -43,7 +43,7 @@ architecture, tests and documentation are first-class requirements.
 |------|-------------|--------|
 | Guest | Not logged in | See the landing page, request a magic link |
 | User | Registered, active | Log toast sessions, view own past sessions, edit / delete own sessions on the day they were logged and edit their descriptions on any day, upload photos, like toasts, report photos, see the global feed, leaderboards / stats / profiles, create / join / leave one clan, edit own profile |
-| Admin | Internal (app-wide role) | Everything a User can, plus: review flags, hide photos, reject toasts, ban / unban users, manage any clan, edit app settings, see app metrics, re-run the Toast of the week draw |
+| Admin | Internal (app-wide role) | Everything a User can, plus: review flags, hide photos, reject toasts, ban / unban users, manage any clan, edit app settings, see app metrics, view detailed Toast of the week voting results |
 
 **Clan roles** (scoped to one clan, held by Users; the UI calls them Toastmeister, Vice-Toast and Toastie, D56):
 
@@ -67,13 +67,14 @@ Implemented with Better Auth (magic-link plugin, Drizzle adapter, bearer plugin)
 - BR-AUTH-4: Session = opaque random token stored in the DB, valid 30 days, sliding (refreshed at most once a day on use). Web: `httpOnly` cookie. Future mobile: `Authorization: Bearer` (bearer plugin).
 - BR-AUTH-5: Rate limit magic-link requests: 5 / hour per email and 20 / hour per IP (Better Auth rate limiter, database storage).
 - BR-AUTH-6: Only emails on an allowed domain can sign in (prod: `gmail.com`, `muni.cz`, `mail.muni.cz`; exact match, no subdomains). Any other email gets a clear "Email address not allowed, try a different one." and no link, existing accounts too (§12 D66).
-- The magic-link email is the **only** email the app sends.
+- Besides magic-link login, the only other email the app sends is the opt-out Sunday Toast of the week voting reminder (BR-TOTW-3, §12 D72).
 
 **Acceptance:** a new email receives a link → clicking it logs in and shows onboarding; a used or expired link shows an error and a "send new link" button.
 
 ### 4.2 Profile
 - Email (unique, private — never shown to other users), display name (not unique, 2–30 chars), avatar chosen from 8 preset pictures (none chosen = initials on a neutral background).
 - Language: `sk` or `en` (default from browser, changeable with the language switch in the header).
+- Email notifications: `totwVoteEmail` boolean (default `true`, opt-out in `/settings`) controlling whether the user receives the Sunday Toast of the week voting reminder (BR-TOTW-3).
 - Every profile is public: any logged-in user sees its stats, heatmap, achievements and photos. There is no visibility setting (§12 D67).
 
 ### 4.3 Logging toasts
@@ -128,11 +129,16 @@ Implemented with Better Auth (magic-link plugin, Drizzle adapter, bearer plugin)
 - One reaction type: 🍞. A user can like a toast session once and unlike it; the like is stored on the session's lead toast. Sessions show the like count. A session has one set of likes: the global feed, the clan feed and the profile show the same ones.
 
 ### 4.10 Toast of the week
-- BR-TOTW-1: Drawn every Monday 00:00 for the previous Monday–Sunday week by a scheduled job.
-- BR-TOTW-2: Uniform random pick among photo toasts of that week that are not deleted, not rejected, whose photo is not hidden, from active users. **All active users enter**; the winning photo is shown to all logged-in users.
-- BR-TOTW-3: No eligible toast → no winner that week.
-- BR-TOTW-4: Admin can re-run the draw for a week (e.g. after hiding the winning photo). If the winning toast is removed later (deleted or rejected), the slot shows "removed". The owner can't delete or change it any more: the draw runs after its day has ended (BR-TOAST-7).
-- Winner is shown on the home screen for the following week and in a history list; the winner earns the "Golden Toast" achievement.
+- BR-TOTW-1: Only countable photo toasts logged **Monday–Saturday** (`local_date` in `[weekStart, addDays(weekStart, 6))`, Europe/Bratislava) whose photo is not hidden, from active users, are eligible for that week's Toast of the week. Sunday toasts still count toward streaks, stats, leaderboards and feeds.
+- BR-TOTW-2: **Sunday voting** (00:00–23:59 Sunday, Europe/Bratislava) opens automatically whenever the current week has at least 2 eligible Monday–Saturday photo toasts. Each active, onboarded user sees an **anonymous ballot** of every eligible toast **except their own** (photo and optional description only; no author info, deterministically shuffled per user and week). A user may rank **1, 2 or 3** distinct votable toasts: **1st = 3 pts**, **2nd = 2 pts**, **3rd = 1 pt** (2nd and 3rd optional), and may change or clear their ballot until Sunday 23:59. Live vote counts and other users' ballots are hidden while voting is open. If every eligible toast belongs to the caller, the ballot has no votable entries and explains why.
+- BR-TOTW-3: **Sunday voting reminder email** (scheduled job, Sunday **09:00 Europe/Bratislava**): when the current week has at least 2 eligible Monday–Saturday toasts, sends a localized (SK/EN) reminder email linking to `/vote` and `/settings` to every active, onboarded user with `totwVoteEmail = true` (opt-out in `/settings`, default on) who has at least 1 votable toast (not the sole author of all eligible toasts). Sent at most once per user and week (idempotent across retries).
+- BR-TOTW-4: **Monday finalization** (scheduled job, Monday **00:00 Europe/Bratislava**): finalizes the previous week idempotently (never overwriting an already finalized week):
+  - 0 eligible Mon–Sat toasts → no winner (`status = none`).
+  - 1 eligible Mon–Sat toast → wins automatically (`decisionMethod = sole_candidate`; no Sunday voting or email).
+  - ≥ 2 eligible Mon–Sat toasts with ≥ 1 valid vote (from active voters on still-eligible toasts) → highest total points wins (`decisionMethod = voted`); ties break by most 1st-place votes, then most 2nd-place votes, then uniform random.
+  - ≥ 2 eligible Mon–Sat toasts with 0 valid votes → uniform random pick among eligible Mon–Sat toasts (`decisionMethod = random_fallback`).
+  - The winner is shown on `/home` for the following week (with the winning point total when decided by votes) and earns the "Golden Toast" achievement. If the winning toast is removed later (deleted, rejected, photo hidden, or owner banned), the slot shows "removed".
+- BR-TOTW-5: Admins cannot redraw or change any Toast of the week result. On `/admin/totw`, admins can inspect finalized weeks' detailed results after voting closes: decision method, total voters, and a ranked list of candidates with photo, author, total points, and counts of 1st / 2nd / 3rd place votes. Individual ballots remain secret (no per-voter breakdown).
 
 ### 4.11 Toast fact of the day
 - Seeded list of facts in SK and EN stored in the DB. The fact for a day is `facts[dayNumber mod count]` (deterministic, same for everyone). Shown on the home screen.
@@ -160,7 +166,7 @@ Implemented with Better Auth (magic-link plugin, Drizzle adapter, bearer plugin)
 - Clans: rename, edit, delete, transfer ownership.
 - Settings: flag daily threshold, clan max members.
 - Metrics: total users, daily active users, toasts per day (last 30 days), open flags.
-- Toast of the week: view history, re-run draw.
+- Toast of the week: view history and read-only detailed voting results per finalized week (no redraw).
 
 ### 4.14 Global feed
 - Home shows a feed of every user's toast sessions under the Toast of the week card, newest first, one entry per session with the user, time, count, description when present, photo, 🍞 likes and "Report" (BR-MOD-3), like the clan feed. More load as the user scrolls.
@@ -265,6 +271,7 @@ Don't edit their core columns by hand. App-specific user fields below are declar
 | display_name | varchar(30) | required (null until onboarding finished) |
 | avatar_id | smallint | 1–8, nullable |
 | locale | enum(`sk`,`en`) | default `en` |
+| totw_vote_email | boolean | default `true`, not null (opt-out Sunday voting reminder) |
 | profile_visibility | enum(`public`,`clan`) | unused since D67, all `public`; dropped in a later release |
 | role | enum(`user`,`admin`) | default `user` |
 | status | enum(`active`,`banned`) | default `active` |
@@ -362,7 +369,32 @@ Index: `(toast_id, created_at, id)`. Parents are created before replies; parent 
 | week_start | date | PK (a Monday) |
 | toast_id | uuid | FK → Toast, nullable (no eligible toast) |
 | drawn_at | timestamptz | |
-| drawn_by | uuid | FK → User, nullable (null = scheduled job) |
+| drawn_by | uuid | FK → User, nullable (legacy column kept for backwards compatibility; null for scheduled finalization) |
+| decision_method | enum(`voted`,`sole_candidate`,`random_fallback`) | nullable (null for `none` or pre-voting legacy rows) |
+| winning_points | integer | nullable (set when `decision_method = voted`) |
+| voter_count | integer | default `0`, not null (distinct voters with ≥ 1 valid vote in final tally) |
+
+### Entity: TotwVote
+One ranked pick by a voter on a Sunday ballot (BR-TOTW-2).
+
+| Field | Type | Constraints |
+|-------|------|-------------|
+| week_start | date | PK part (a Monday) |
+| voter_id | uuid | PK part, FK → User, cascade |
+| rank | smallint | PK part, 1–3 (1st = 3 pts, 2nd = 2 pts, 3rd = 1 pt) |
+| toast_id | uuid | FK → Toast, cascade; unique with `(week_start, voter_id)` |
+| updated_at | timestamptz | default now |
+
+Index: `(week_start, toast_id)`.
+
+### Entity: TotwVoteEmailLog
+Tracks sent Sunday voting reminder emails so job retries never double-email a user (BR-TOTW-3).
+
+| Field | Type | Constraints |
+|-------|------|-------------|
+| week_start | date | PK part (a Monday) |
+| user_id | uuid | PK part, FK → User, cascade |
+| sent_at | timestamptz | default now |
 
 ### Entity: Flag
 | Field | Type | Constraints |
@@ -404,8 +436,8 @@ Mutations from the browser require `SameSite=Lax` cookie + `Origin` check.
 |--------|------|------|---------|----------|-------|
 | * | /auth/* | — | Better Auth handler (base path `/api/v1/auth`) | | magic-link sign-in, verify, sign-out, get-session; paths and payloads as defined by Better Auth; rate-limited (BR-AUTH-5); sign-in for an email on a domain that isn't allowed is a 403 (BR-AUTH-6) |
 | GET | /me | Session | — | `200 {user}` | app profile incl. `onboarded` flag and `clanId` (null when in no clan, D49) |
-| PATCH | /me | Session | `{displayName?, avatarId?, locale?}` | `200 {user}` | onboarding uses this |
-| GET | /home | Session | — | `200 {todayCount, streak, clan?, clanStreak?, fact, toastOfTheWeek}` | one call for home screen |
+| PATCH | /me | Session | `{displayName?, avatarId?, locale?, totwVoteEmail?}` | `200 {user}` | onboarding and settings use this |
+| GET | /home | Session | — | `200 {todayCount, streak, clan?, clanStreak?, fact, toastOfTheWeek, totwVoting}` | one call for home screen; `totwVoting` non-null on Sunday when ≥ 2 eligible Mon–Sat posts exist |
 | POST | /toast-sessions | Session | multipart `{count?, photo, description?}` (count 1–10, default 1) | `201 {session, newAchievements[]}` | one transaction; the 30/hour rate limit counts toasts; photo required (400 without), on the lead toast |
 | GET | /me/toast-sessions | Session | cursor | `200 {items: [{id, loggedAt, localDate, count, description, hasPhoto, photoUrl?, photoHidden, editable}], nextCursor}` | own sessions, newest first |
 | PATCH | /toast-sessions/:id | Session (owner) | `{count?, description?}` (count 1–10; description ≤ 500 or null; at least one field) | `200 {session, newAchievements[]}` | count changes only on the session's day (BR-TOAST-7), else 409; owner description-only edits work on any day (BR-TOAST-8) |
@@ -444,7 +476,9 @@ Mutations from the browser require `SameSite=Lax` cookie + `Origin` check.
 | DELETE | /clans/:id/members/:userId | Officer+ | — | `204` | kick; Officers can kick Members only |
 | POST | /clans/:id/transfer | Owner | `{userId}` | `200 {owner, previousOwner}` | the former Owner becomes an Officer |
 | GET | /feed | Session | cursor | `200 {items: [{sessionId, toastId, user, loggedAt, localDate, count, photoUrl?, likeCount, likedByMe}], nextCursor}` | every user's sessions with nullable description, newest first (§4.14, D67) |
-| GET | /toast-of-the-week | Session | cursor | `200 {items: [{weekStart, status, toast?}], nextCursor}` | history, newest first; `status` = `won`, `none` or `removed` (D51) |
+| GET | /toast-of-the-week | Session | cursor | `200 {items: [{weekStart, status, toast?, decisionMethod, winningPoints, voterCount}], nextCursor}` | history, newest first; `status` = `won`, `none` or `removed` (D51, D72) |
+| GET | /toast-of-the-week/vote | Session | — | `200 {weekStart, open, eligibleCount, candidates[], myVotes[]}` | anonymous Sunday ballot excluding caller's own toasts (BR-TOTW-2) |
+| PUT | /toast-of-the-week/vote | Session (onboarded) | `{toastIds[]}` (0–3 distinct UUIDs, ordered 1st..3rd) | `200 {weekStart, open, eligibleCount, candidates[], myVotes[]}` | saves or clears caller's Sunday ranked ballot; 409 outside Sunday, when closed, on own toast or ineligible toast |
 | GET | /admin/flags | Admin | `?type=&status=&cursor=` | `200 {items[], nextCursor}` | newest first; subject, reporter, the toast (photo also when hidden), the reported comment or the day's toasts (D52, D69) |
 | POST | /admin/flags/:id/resolve | Admin | `{action: dismiss\|reject_toasts\|hide_photo\|delete_comment, ban?}` | `200 {flag}` | one transaction; records `resolved_by`/`resolved_at`; 409 once resolved (D52) |
 | GET | /admin/users | Admin | `?search=&cursor=` | `200 {items[], nextCursor}` | newest first; matches email or name; items carry the email (D52) |
@@ -453,7 +487,7 @@ Mutations from the browser require `SameSite=Lax` cookie + `Origin` check.
 | DELETE | /admin/clans/:id | Admin | — | `204` | |
 | GET / PATCH | /admin/settings | Admin | `{flagDailyThreshold?, clanMaxMembers?}` | `200 {settings}` | |
 | GET | /admin/metrics | Admin | — | `200 {users, dau, toastsPerDay[], openFlags}` | |
-| POST | /admin/toast-of-the-week/:weekStart/redraw | Admin | — | `200 {weekStart, status, toast}` | the `/toast-of-the-week` item (D51) |
+| GET | /admin/toast-of-the-week/:weekStart/results | Admin | — | `200 {weekStart, status, decisionMethod, winningPoints, voterCount, candidates[]}` | read-only detailed results for a finalized week; 400 unless Monday, 404 before finalization (BR-TOTW-5, D72) |
 | GET | /healthz, /readyz | — | — | `200` | k8s probes (outside `/api/v1`) |
 
 Error format (consistent everywhere):
@@ -471,15 +505,16 @@ Codes: `VALIDATION_ERROR` 400, `UNAUTHENTICATED` 401, `FORBIDDEN` 403, `NOT_FOUN
 | `/login` | Login | Public | Email field, "check your inbox" state |
 | `/auth/callback` | Verify link | Public | Consumes token, redirects to `/onboarding` or `/home`, error + resend on failure |
 | `/onboarding` | Onboarding | User (new) | Display name, avatar picker (8) |
-| `/home` | Home | User | No visible title. Big "+ Toast" button (opens the log dialog: number of toasts, required photo, optional description), current streak, clan streak with the clan picture, fact of the day, Toast of the week card (last week only), the global feed under it with the arrow to it (§4.14), new-achievement toast (D57, D58) |
+| `/home` | Home | User | No visible title. Big "+ Toast" button (opens the log dialog: number of toasts, required photo, optional description), current streak, clan streak with the clan picture, fact of the day, Sunday "Vote for Toast of the week" card (when voting is open), Toast of the week card (last week only, with winning points when voted), the global feed under it with the arrow to it (§4.14), new-achievement toast (D57, D58, D72) |
+| `/vote` | Toast of the week vote | User | Sunday anonymous ranked top-3 ballot (1st = 3 pts, 2nd = 2 pts, 3rd = 1 pt) for Mon–Sat photo toasts excluding caller's own; closed/all-yours states outside voting or when no votable posts exist |
 | `/leaderboards` | Leaderboards | User | Tabs Users / Clans, period switch week / month / year (clans default to month), clan rows show 🔥 streak, "me" row pinned |
 | `/clans` | Clan browser | User | Search, list with picture and member count, "Create clan" |
 | `/clans/new` | Create clan | User (no clan) | Name, description, picture |
 | `/clans/:id` | Clan | User | Header with picture, current / longest clan streak + request to join / cancel request / leave, tabs: Feed (members), Leaderboard, Members; requests panel for Officers+; settings for Owner |
 | `/toasts` | My toasts | User | Own toast sessions, newest first, grouped by day (time, count, photo thumbnail, description); today's sessions open an edit dialog (count stepper, replace photo, description, delete with a confirmation), older ones are read-only. Linked from the own profile |
 | `/u/:id` | Profile | User | Avatar, name, stats, heatmap, achievements, photo grid (photos open a dialog with the description and shared comment thread); own profile links to My toasts |
-| `/settings` | Settings | User | Display name, avatar, logout |
-| `/admin` | Admin | Admin | Sub-pages: Flags, Users, Clans, Settings, Metrics, TOTW |
+| `/settings` | Settings | User | Display name, avatar, email notifications (`totwVoteEmail` opt-out), logout |
+| `/admin` | Admin | Admin | Sub-pages: Flags, Users, Clans, Settings, Metrics, TOTW (read-only history + detailed voting results) |
 
 - Comment threads preview up to 3 comments on global and clan feed cards: top-level comments take priority; replies fill unused slots only when fewer than 3 top-level comments exist. "Show all comments" expands the thread. Per-comment "Hide replies / Show replies" controls collapse individual loaded subthreads without affecting siblings. Profile photos open a dialog with the photo and the same preview. Deletion requires a confirmation dialog explaining that replies remain. Forms have labelled fields, pending/error states and retain drafts on failure. The compact layout keeps avatar sizes unchanged, uses tighter spacing and small action buttons, and keeps the auto-growing comment box visible beside its submit button. Reply depth is not limited by visual indentation.
 - Owners have an "Edit description" action below the photo in global/clan feed cards, including older posts and posts without a description. A labelled dialog edits or clears only the description (≤ 500 characters), retains the draft on failure and blocks closing during save. Other users see no edit action.
@@ -587,6 +622,8 @@ A feature is done when:
 | D70 | Optional session descriptions (BR-TOAST-8, 2026-11-15). One nullable plain-text description per session, trimmed and ≤ 500 characters, shown in global/clan feeds, own history and profile photo dialogs. Owners can edit or clear it on the session’s day with the existing edit restrictions. POST accepts an optional multipart description; PATCH accepts count and/or description, with null or blank clearing it. Older sessions remain null; no markdown or rich text | Owner chose a voluntary post description with the same limit as comments and the same editing window as toast counts |
 
 | D71 | Owner description editing on any day. Owners can edit or clear a visible, non-rejected session’s description directly from a global/clan feed card, with no date restriction. Description-only PATCH skips the day check; any request containing count keeps the same-day rule. Ownership, removal and moderation checks remain. Overrides D70’s same-day description window; count, photo and deletion rules are unchanged | Owner selected anytime description edits via the feed without reopening past toast counts or photos |
+
+| D72 | Toast of the week Sunday ranked voting (2026-12-10). Replaces the Monday random draw (BR-TOTW-1..5) and removes the admin redraw endpoint (`POST /admin/toast-of-the-week/:weekStart/redraw`). **Eligibility:** only Monday–Saturday (`[weekStart, weekStart + 6 days)`) countable photo toasts with visible photos from active users enter the week's Toast of the week. **Ballot:** on Sunday (00:00–23:59 Europe/Bratislava), when ≥ 2 eligible posts exist, active onboarded users vote on `/vote` via an anonymous ballot (photo + description, no author) excluding their own posts, deterministically shuffled per `(weekStart, userId)` by `SHA-256("${weekStart}:${userId}:${toastId}")`. Users rank 1–3 distinct toasts (`PUT /toast-of-the-week/vote`, `{toastIds}`: 1st = 3 pts, 2nd = 2 pts, 3rd = 1 pt), editable/clearable until 23:59; counts stay hidden until close. **Email:** a new `totw-vote-email` pg-boss job runs Sunday 09:00 Europe/Bratislava (and skips if run on a non-Sunday), sending localized SK/EN reminders linking to `/vote` and `/settings` to active onboarded users with `totw_vote_email = true` (opt-out in `/settings`, default on) who have ≥ 1 votable post; `totw_vote_email_log` makes retries idempotent. Resend's free tier (100 emails/day) fits the current ~5–10 user group. **Finalization:** the Monday 00:00 `totw-draw` job tallies valid votes from active voters on still-eligible candidates; 0 eligible → `none`, 1 eligible → `sole_candidate`, ≥ 2 with 0 valid votes → `random_fallback`, ≥ 2 with votes → `voted` with tie-breaks by total points → 1st-place votes → 2nd-place votes → uniform random. **Admin:** `/admin/totw` is read-only and shows finalized weeks' detailed aggregate results (`GET /admin/toast-of-the-week/:weekStart/results`: decision method, voter count, per-candidate points and 1st/2nd/3rd counts, ballots secret). Keeps `toast_of_the_week.drawn_by` nullable for backwards compatibility with older releases and historical rows. Supersedes the random-draw/redraw parts of D4 and D51 | Tailored to a small group of friends (~5–10 users, few post likes): ranked top-3 avoids 1-vote ties, anonymous voting focuses on the toast rather than the author, opt-out Sunday emails boost participation, and read-only admin results keep outcomes trustworthy |
 
 ## 13. Future (post-v1)
 - AI moderation of photos and counts (creates `ai_*` flags)

@@ -1,17 +1,18 @@
-import { Lightbulb, Trophy } from 'lucide-react';
+import { Check, Lightbulb, Trophy, Vote } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
-import type { HomeResponse, Streak } from '@toasthub/shared';
+import type { HomeResponse, HomeTotwVoting, Streak } from '@toasthub/shared';
 
 import { ClanAvatar } from '@/components/clan-avatar';
 import { StatCard } from '@/components/stat-card';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { TotwEntry } from '@/features/toast-of-the-week/totw-entry';
 import { useFormat } from '@/i18n/format';
 
-/** The streaks, the fact of the day and the Toast of the week (SPEC §9 `/home`). */
+/** The streaks, the fact of the day, Sunday voting card and Toast of the week (SPEC §9 `/home`). */
 export function HomeCards({ home }: { home: HomeResponse }) {
   const { t } = useTranslation();
   return (
@@ -37,6 +38,7 @@ export function HomeCards({ home }: { home: HomeResponse }) {
           <p>{home.fact.text}</p>
         </InfoCard>
       )}
+      {home.totwVoting && <SundayVotingCard voting={home.totwVoting} />}
       <InfoCard icon={<Trophy aria-hidden="true" />} title={t('home.toastOfTheWeek.title')}>
         {home.toastOfTheWeek ? (
           <TotwEntry entry={home.toastOfTheWeek} eager />
@@ -45,6 +47,40 @@ export function HomeCards({ home }: { home: HomeResponse }) {
         )}
       </InfoCard>
     </>
+  );
+}
+
+function SundayVotingCard({ voting }: { voting: HomeTotwVoting }) {
+  const { t } = useTranslation();
+  return (
+    <InfoCard icon={<Vote aria-hidden="true" />} title={t('home.totwVoting.title')}>
+      <div className="flex flex-col gap-3">
+        {voting.votableCount === 0 ? (
+          <p className="text-muted-foreground">
+            {t('home.totwVoting.allYours', { count: voting.eligibleCount })}
+          </p>
+        ) : (
+          <>
+            <p className="text-muted-foreground">
+              {t('home.totwVoting.body', { count: voting.votableCount })}
+            </p>
+            <div className="flex flex-wrap items-center gap-3">
+              <Button asChild variant={voting.hasVoted ? 'outline' : 'default'}>
+                <Link to="/vote">
+                  {voting.hasVoted ? t('home.totwVoting.changeCta') : t('home.totwVoting.cta')}
+                </Link>
+              </Button>
+              {voting.hasVoted && (
+                <span className="inline-flex items-center gap-1 text-sm font-medium text-primary">
+                  <Check className="size-4" aria-hidden="true" />
+                  {t('home.totwVoting.votedBadge')}
+                </span>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+    </InfoCard>
   );
 }
 

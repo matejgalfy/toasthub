@@ -69,6 +69,7 @@ describe('GET /home', () => {
       clanStreak: null,
       fact: await expectedFact('en'),
       toastOfTheWeek: null,
+      totwVoting: null,
     });
   });
 

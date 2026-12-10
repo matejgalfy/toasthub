@@ -65,6 +65,7 @@ describe('magic-link sign-in', () => {
         displayName: null,
         avatarId: null,
         locale: 'en',
+        totwVoteEmail: true,
         role: 'user',
         onboarded: false,
         clanId: null,

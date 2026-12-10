@@ -102,8 +102,14 @@
       "profile": "Profile",
       "save": "Save changes",
       "saved": "Saved.",
+      "emails": "Emails",
+      "totwVoteEmailLabel": "Sunday Toast of the week voting email",
+      "totwVoteEmailHint": "Sent every Sunday at 09:00 when at least two Monday–Saturday photo toasts are up for vote.",
       "account": "Account",
       "signedInAs": "Signed in as {{email}}"
+    },
+    "vote": {
+      "title": "Vote"
     },
     "admin": {
       "title": "Admin"
@@ -135,7 +141,17 @@
     },
     "toastOfTheWeek": {
       "title": "Toast of the week",
-      "empty": "No winner yet. Every Monday one photo toast from the week before is drawn."
+      "empty": "No winner yet. Every Sunday you vote on Monday–Saturday photo toasts, and the winner appears on Monday."
+    },
+    "totwVoting": {
+      "title": "Vote for Toast of the week",
+      "body_one": "{{count}} toast from Monday–Saturday is waiting for your vote. Voting closes tonight at midnight.",
+      "body_other": "{{count}} toasts from Monday–Saturday are waiting for your ranked top-3 vote. Voting closes tonight at midnight.",
+      "allYours_one": "The only eligible toast this week is yours, so you can't vote this time.",
+      "allYours_other": "All {{count}} eligible toasts this week are yours, so you can't vote this time.",
+      "cta": "Vote now",
+      "changeCta": "Change your vote",
+      "votedBadge": "Vote saved"
     },
     "log": {
       "title": "Log toasts",
@@ -180,11 +196,50 @@
   },
   "totw": {
     "week": "{{start}} – {{end}}",
-    "none": "No photo toast that week, so no winner.",
+    "none": "No eligible Monday–Saturday photo toast that week, so no winner.",
     "removed": "The winning toast has been removed.",
     "photoAlt": "Toast of the week by {{name}}",
-    "empty": "No draws yet. Every Monday one photo toast from the week before wins.",
-    "loadMore": "Load older weeks"
+    "empty": "No winners yet. Every Monday the winner from Sunday's vote appears here.",
+    "loadMore": "Load older weeks",
+    "wonPoints_one": "Won with {{count}} pt",
+    "wonPoints_other": "Won with {{count}} pts",
+    "randomFallback": "Picked at random (no votes)",
+    "soleCandidate": "Only eligible toast that week",
+    "voters_one": "{{count}} voter",
+    "voters_other": "{{count}} voters"
+  },
+  "vote": {
+    "title": "Vote for Toast of the week",
+    "subtitle": "Rank up to 3 favourites from this week's Monday–Saturday photo toasts. Authors stay hidden until Monday.",
+    "closedTitle": "Voting opens on Sunday",
+    "closedBody": "Every Sunday (00:00–23:59) you can rank your top 3 photo toasts from Monday–Saturday.",
+    "notEnoughTitle": "No voting this week",
+    "notEnoughZero": "No eligible Monday–Saturday photo toasts were logged this week.",
+    "notEnoughOne": "Only 1 eligible Monday–Saturday photo toast was logged this week, so it wins automatically on Monday.",
+    "allYoursTitle": "All eligible toasts are yours",
+    "allYoursBody": "You can't vote for your own toasts, and every eligible Monday–Saturday photo toast this week belongs to you.",
+    "backHome": "Back to home",
+    "ballotTitle": "Your ballot",
+    "ballotHint": "1st = 3 pts · 2nd = 2 pts · 3rd = 1 pt. You can change or clear your picks until midnight.",
+    "slotEmpty": "Not picked",
+    "rank1": "1st · 3 pts",
+    "rank2": "2nd · 2 pts",
+    "rank3": "3rd · 1 pt",
+    "pickAs": "Pick as #{{rank}}",
+    "pickedBadge_one": "#{{rank}} · {{count}} pt",
+    "pickedBadge_other": "#{{rank}} · {{count}} pts",
+    "removePick": "Remove",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "ballotFull": "Ballot full",
+    "save": "Save vote",
+    "saving": "Saving…",
+    "clear": "Clear picks",
+    "saved": "Your vote has been saved.",
+    "cleared": "Your vote has been cleared.",
+    "unsaved": "Unsaved changes",
+    "photoAlt": "Anonymous candidate toast #{{number}}",
+    "conflictRefresh": "Voting closed or a selected toast is no longer eligible. The ballot has been refreshed."
   },
   "toasts": {
     "today": "Today",
@@ -526,18 +581,21 @@
       "count": "Toasts"
     },
     "totw": {
-      "drawHeading": "Draw a week",
-      "week": "Week starting on (Monday)",
-      "draw": "Draw",
-      "drawHint": "For a week that has ended. A winner it already has is replaced.",
-      "notMonday": "Pick a Monday.",
-      "history": "Drawn weeks",
-      "redraw": "Draw again",
-      "redrawLabel": "Draw again: {{week}}",
-      "confirmTitle": "Draw {{week}} again?",
-      "confirmDescription": "A winner is picked at random from that week's photo toasts and replaces the current one.",
-      "done": "Week drawn.",
-      "notOver": "This week hasn't ended yet."
+      "history": "Finalized weeks",
+      "showResults": "Show detailed results",
+      "hideResults": "Hide detailed results",
+      "noCandidates": "No eligible Monday–Saturday candidates for this week.",
+      "methodVoted": "Decided by Sunday vote",
+      "methodSole": "Automatic win (sole candidate)",
+      "methodRandom": "Random fallback (0 votes)",
+      "methodLegacy": "Legacy random draw",
+      "winnerBadge": "Winner",
+      "removedBadge": "Removed",
+      "hiddenBadge": "Photo hidden",
+      "points_one": "{{count}} pt",
+      "points_other": "{{count}} pts",
+      "breakdown": "1st: {{first}} · 2nd: {{second}} · 3rd: {{third}}",
+      "secretBallotsNote": "Individual voter ballots stay secret."
     }
   },
   "auth": {

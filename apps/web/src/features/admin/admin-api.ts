@@ -169,21 +169,14 @@ export function useUpdateSettings() {
   });
 }
 
-/** Draws the week again; home shows last week's winner and profiles show the title. */
-export function useRedraw() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (weekStart: LocalDate) =>
+/** Read-only detailed voting results for one finalized week (`GET /admin/toast-of-the-week/:weekStart/results`). */
+export const adminTotwResultsQueryOptions = (weekStart: LocalDate) =>
+  queryOptions({
+    queryKey: [...adminQueryKey, 'totw', 'results', weekStart] as const,
+    queryFn: () =>
       unwrap(
-        api.POST('/api/v1/admin/toast-of-the-week/{weekStart}/redraw', {
+        api.GET('/api/v1/admin/toast-of-the-week/{weekStart}/results', {
           params: { path: { weekStart } },
         }),
       ),
-    onSettled: () =>
-      Promise.all(
-        [totwQueryKey, homeQueryKey, usersQueryKey].map((queryKey) =>
-          queryClient.invalidateQueries({ queryKey }),
-        ),
-      ),
   });
-}

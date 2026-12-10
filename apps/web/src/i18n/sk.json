@@ -102,8 +102,14 @@
       "profile": "Profil",
       "save": "Uložiť zmeny",
       "saved": "Uložené.",
+      "emails": "E-maily",
+      "totwVoteEmailLabel": "Nedeľný e-mail na hlasovanie o Toast týždňa",
+      "totwVoteEmailHint": "Posielame každú nedeľu o 9:00, keď sú aspoň dva fototoasty z pondelka až soboty na hlasovanie.",
       "account": "Účet",
       "signedInAs": "Prihlasovací e-mail: {{email}}"
+    },
+    "vote": {
+      "title": "Hlasovanie"
     },
     "admin": {
       "title": "Administrácia"
@@ -139,7 +145,21 @@
     },
     "toastOfTheWeek": {
       "title": "Toast týždňa",
-      "empty": "Zatiaľ bez víťaza. Každý pondelok vyžrebujeme jeden toast s fotkou z minulého týždňa."
+      "empty": "Zatiaľ bez víťaza. Každú nedeľu hlasujete za fototoasty z pondelka až soboty a víťaz sa ukáže v pondelok."
+    },
+    "totwVoting": {
+      "title": "Hlasuj za Toast týždňa",
+      "body_one": "{{count}} toast z pondelka až soboty čaká na tvoj hlas. Hlasovanie končí dnes o polnoci.",
+      "body_few": "{{count}} toasty z pondelka až soboty čakajú na tvoj rebríček top 3. Hlasovanie končí dnes o polnoci.",
+      "body_many": "{{count}} toastu z pondelka až soboty čaká na tvoj rebríček top 3. Hlasovanie končí dnes o polnoci.",
+      "body_other": "{{count}} toastov z pondelka až soboty čaká na tvoj rebríček top 3. Hlasovanie končí dnes o polnoci.",
+      "allYours_one": "Jediný toast z tohto týždňa je tvoj, takže tentokrát nemôžeš hlasovať.",
+      "allYours_few": "Všetky {{count}} toasty z tohto týždňa sú tvoje, takže tentokrát nemôžeš hlasovať.",
+      "allYours_many": "Všetkých {{count}} toastu z tohto týždňa je tvojich, takže tentokrát nemôžeš hlasovať.",
+      "allYours_other": "Všetkých {{count}} toastov z tohto týždňa je tvojich, takže tentokrát nemôžeš hlasovať.",
+      "cta": "Hlasovať teraz",
+      "changeCta": "Upraviť hlas",
+      "votedBadge": "Hlas uložený"
     },
     "log": {
       "title": "Zapísať toasty",
@@ -186,11 +206,56 @@
   },
   "totw": {
     "week": "{{start}} – {{end}}",
-    "none": "V ten týždeň nebol žiadny toast s fotkou, takže bez víťaza.",
+    "none": "V ten týždeň nebol žiadny fototoast z pondelka až soboty, takže bez víťaza.",
     "removed": "Víťazný toast bol odstránený.",
     "photoAlt": "Toast týždňa od používateľa {{name}}",
-    "empty": "Zatiaľ žiadne žrebovanie. Každý pondelok vyhrá jeden toast s fotkou z minulého týždňa.",
-    "loadMore": "Načítať staršie týždne"
+    "empty": "Zatiaľ žiadni víťazi. Každý pondelok sa tu objaví víťaz nedeľného hlasovania.",
+    "loadMore": "Načítať staršie týždne",
+    "wonPoints_one": "Výhra s {{count}} bodom",
+    "wonPoints_few": "Výhra s {{count}} bodmi",
+    "wonPoints_many": "Výhra s {{count}} bodu",
+    "wonPoints_other": "Výhra s {{count}} bodmi",
+    "randomFallback": "Náhodný výber (bez hlasov)",
+    "soleCandidate": "Jediný toast týždňa",
+    "voters_one": "{{count}} hlasujúci",
+    "voters_few": "{{count}} hlasujúci",
+    "voters_many": "{{count}} hlasujúceho",
+    "voters_other": "{{count}} hlasujúcich"
+  },
+  "vote": {
+    "title": "Hlasovanie o Toast týždňa",
+    "subtitle": "Zoraď až 3 favoritov z pondelkových až sobotných fototoastov. Autori zostanú skrytí až do pondelka.",
+    "closedTitle": "Hlasovanie sa otvára v nedeľu",
+    "closedBody": "Každú nedeľu (00:00–23:59) môžeš zoradiť svoje 3 obľúbené fototoasty z pondelka až soboty.",
+    "notEnoughTitle": "Tento týždeň sa nehlasuje",
+    "notEnoughZero": "Tento týždeň nepribudol žiadny fototoast z pondelka až soboty.",
+    "notEnoughOne": "Tento týždeň pribudol iba 1 fototoast z pondelka až soboty, takže v pondelok vyhráva automaticky.",
+    "allYoursTitle": "Všetky toasty sú tvoje",
+    "allYoursBody": "Za vlastné toasty sa nedá hlasovať a všetky fototoasty z pondelka až soboty tento týždeň patria tebe.",
+    "backHome": "Späť domov",
+    "ballotTitle": "Tvoj hlasovací lístok",
+    "ballotHint": "1. = 3 b. · 2. = 2 b. · 3. = 1 b. Svoj výber môžeš zmeniť alebo vymazať do polnoci.",
+    "slotEmpty": "Nevybrané",
+    "rank1": "1. · 3 b.",
+    "rank2": "2. · 2 b.",
+    "rank3": "3. · 1 b.",
+    "pickAs": "Vybrať ako #{{rank}}",
+    "pickedBadge_one": "#{{rank}} · {{count}} b.",
+    "pickedBadge_few": "#{{rank}} · {{count}} b.",
+    "pickedBadge_many": "#{{rank}} · {{count}} b.",
+    "pickedBadge_other": "#{{rank}} · {{count}} b.",
+    "removePick": "Odobrať",
+    "moveUp": "Posunúť hore",
+    "moveDown": "Posunúť dole",
+    "ballotFull": "Lístok plný",
+    "save": "Uložiť hlas",
+    "saving": "Ukladá sa…",
+    "clear": "Vymazať výber",
+    "saved": "Tvoj hlas bol uložený.",
+    "cleared": "Tvoj hlas bol vymazaný.",
+    "unsaved": "Neuložené zmeny",
+    "photoAlt": "Anonymný súťažný toast #{{number}}",
+    "conflictRefresh": "Hlasovanie skončilo alebo niektorý z vybraných toastov už nie je platný. Lístok bol obnovený."
   },
   "toasts": {
     "today": "Dnes",
@@ -542,18 +607,23 @@
       "count": "Toasty"
     },
     "totw": {
-      "drawHeading": "Vylosovať týždeň",
-      "week": "Týždeň od (pondelok)",
-      "draw": "Vylosovať",
-      "drawHint": "Len pre týždeň, ktorý už skončil. Ak už má víťaza, nahradí ho.",
-      "notMonday": "Vyber pondelok.",
-      "history": "Vylosované týždne",
-      "redraw": "Losovať znova",
-      "redrawLabel": "Losovať znova: {{week}}",
-      "confirmTitle": "Losovať znova {{week}}?",
-      "confirmDescription": "Z fotiek toastov z toho týždňa sa náhodne vyberie víťaz a nahradí súčasného.",
-      "done": "Týždeň vylosovaný.",
-      "notOver": "Tento týždeň ešte neskončil."
+      "history": "Uzavreté týždne",
+      "showResults": "Zobraziť podrobné výsledky",
+      "hideResults": "Skryť podrobné výsledky",
+      "noCandidates": "V tomto týždni neboli žiadni kandidáti z pondelka až soboty.",
+      "methodVoted": "Rozhodlo nedeľné hlasovanie",
+      "methodSole": "Automatická výhra (jediný kandidát)",
+      "methodRandom": "Náhodný výber (0 hlasov)",
+      "methodLegacy": "Staršie náhodné žrebovanie",
+      "winnerBadge": "Víťaz",
+      "removedBadge": "Odstránený",
+      "hiddenBadge": "Fotka skrytá",
+      "points_one": "{{count}} bod",
+      "points_few": "{{count}} body",
+      "points_many": "{{count}} bodu",
+      "points_other": "{{count}} bodov",
+      "breakdown": "1.: {{first}} · 2.: {{second}} · 3.: {{third}}",
+      "secretBallotsNote": "Jednotlivé hlasovacie lístky zostávajú tajné."
     }
   },
   "auth": {

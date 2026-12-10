@@ -37,6 +37,12 @@ describe('updateMeSchema', () => {
     expect(updateMeSchema.safeParse({ locale: 'de' }).success).toBe(false);
   });
 
+  it('accepts totwVoteEmail boolean and rejects non-booleans', () => {
+    expect(updateMeSchema.parse({ totwVoteEmail: false })).toEqual({ totwVoteEmail: false });
+    expect(updateMeSchema.parse({ totwVoteEmail: true })).toEqual({ totwVoteEmail: true });
+    expect(updateMeSchema.safeParse({ totwVoteEmail: 'false' }).success).toBe(false);
+  });
+
   it('rejects profileVisibility, which is gone (SPEC §12 D67)', () => {
     expect(updateMeSchema.safeParse({ profileVisibility: 'public' }).success).toBe(false);
   });

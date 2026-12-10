@@ -63,6 +63,7 @@ big once you start, split it at the marked `✂` point and record the split in H
 | M20 | Launch hardening | `m20-hardening` | all | ☑ |
 | M21 | Threaded comments | `feat/threaded-comments` | M20 | Implemented; owner verification pending |
 | M22 | Optional toast descriptions | — | M20 | Implemented; existing comment contrast blocks full E2E |
+| M23 | Toast of the week Sunday voting | — | M20 | ☑ |
 
 **Parallel tracks (team of 3).** After M3, backend work (M6 → M7 → M9/M11 → M12) and frontend work
 (M4 → M5 → M8 → M8b) run side by side. M18 and M19 depend only on what they deploy and can start once M15 is merged. Two
@@ -471,10 +472,11 @@ Every business rule in SPEC §4 and where it is tested (checked in M20). Paths: 
 | BR-COMMENT-4 | ☑ `a/comments/comments.int.test.ts` oldest-first pages, microsecond boundaries and creation quota |
 | BR-COMMENT-5 | Source tests for comment likes; owner verification pending |
 | BR-COMMENT-6 | Source tests for comment reporting and admin dismiss/delete; owner verification pending |
-| BR-TOTW-1 | ☑ `a/totw/totw.int.test.ts` "draws the previous week on schedule"; `a/totw/totw-draw.test.ts`; `apps/api/src/jobs/jobs.int.test.ts` (schedules) |
-| BR-TOTW-2 | ☑ `a/totw/totw.int.test.ts` "only draws visible photos of countable toasts from that week"; `a/totw/totw-draw.test.ts` "gives every candidate the same chance" |
-| BR-TOTW-3 | ☑ `a/totw/totw.int.test.ts` "records a week without a winner …"; `a/totw/totw-draw.test.ts` "has no winner without candidates" |
-| BR-TOTW-4 | ☑ `a/admin/admin.int.test.ts` "draws the week again and records the admin"; `a/totw/totw.int.test.ts` "… none or removed", "shows a winner who was banned since as removed"; `a/toast-sessions/toast-sessions.policy.test.ts` "is false from the next day on" |
+| BR-TOTW-1 | ☑ `a/totw/totw.int.test.ts` Mon–Sat eligibility (Sunday excluded); `a/totw/totw-draw.test.ts` |
+| BR-TOTW-2 | ☑ `a/totw/totw.int.test.ts` Sunday anonymous ranked top-3 ballot, own-post exclusion, change/clear; `w/pages/vote-page.test.tsx` |
+| BR-TOTW-3 | ☑ `a/totw/totw.int.test.ts` Sunday 09:00 reminder email, opt-out, idempotency; `a/mail/totw-vote-email.test.ts`; `apps/api/src/jobs/jobs.int.test.ts` |
+| BR-TOTW-4 | ☑ `a/totw/totw-draw.test.ts` tallying, tie-breaks, sole candidate, random fallback; `a/totw/totw.int.test.ts`; `w/pages/home-page.test.tsx`; `e2e/toast-of-the-week.spec.ts` |
+| BR-TOTW-5 | ☑ `a/admin/admin.int.test.ts` read-only detailed results (no redraw); `w/pages/admin/admin-totw-page.test.tsx`; `e2e/toast-of-the-week.spec.ts` |
 
 ---
 
@@ -504,6 +506,13 @@ regression tests and regenerated OpenAPI. No rich text or new moderation workflo
 
 **Check:** log with and without a description, see it after reload and in the profile photo dialog, edit
 and clear it from My toasts or a feed card; edit an older post as its owner while another user has no action. Verify the length limit and unchanged count/photo edit restrictions and run the checks.
+
+### M23 — Toast of the week Sunday voting
+**Read:** SPEC §4.10, §4.2, §4.13, §7 User / ToastOfTheWeek / TotwVote / TotwVoteEmailLog, §8 TOTW/home/me/admin endpoints, §9 `/home` / `/vote` / `/settings` / `/admin`, §12 D72.
+
+**Scope:** backwards-compatible migration (`user.totw_vote_email`, `toast_of_the_week` decision columns, `totw_vote` and `totw_vote_email_log` tables); Mon–Sat eligibility and Sunday anonymous ranked top-3 voting (`GET`/`PUT /toast-of-the-week/vote`, 3/2/1 pts, no self-voting, deterministic per-user shuffle); Sunday 09:00 opt-out voting reminder email job (`totw-vote-email`, SK+EN template, idempotent); Monday 00:00 finalization with tie-breaks (`points → 1st → 2nd → random`), sole-candidate auto-win and 0-vote random fallback; remove admin redraw and add read-only `GET /admin/toast-of-the-week/:weekStart/results`; `/vote` page, home Sunday voting CTA + winner score, `/settings` email toggle, `/admin/totw` detailed results; shared, API, web and E2E tests + regenerated OpenAPI.
+
+**Check:** log Mon–Sat and Sunday toasts, verify Sunday email opt-out in Settings, cast/edit a ranked anonymous ballot on `/vote`, finalize Monday winner with points and check read-only detailed results on `/admin/totw`. Run all checks.
 
 ---
 
@@ -856,3 +865,12 @@ one disagrees with AGENTS.md or SPEC, those win._
   feeds; count/photo/delete day checks are unchanged. Actual localhost:5174/3000 browser proof and all
   1,025 unit/integration tests pass; format/lint/types/build pass. Full E2E: 19/20, all three toast tests
   pass; only the already-reproduced comment contrast failure remains.
+- **M23 — Toast of the week Sunday voting (D72):** backwards-compatible migration `0014_totw_sunday_voting`
+  adds `user.totw_vote_email` (default `true`), `toast_of_the_week` decision columns (`decision_method`,
+  `winning_points`, `voter_count`; `drawn_by` kept nullable for legacy compatibility), `totw_vote` and
+  `totw_vote_email_log`. Mon–Sat photo toasts are eligible; Sunday opens anonymous ranked top-3 voting
+  (3/2/1 pts, own posts excluded, per-user SHA-256 shuffle) at `/vote` (`GET`/`PUT /toast-of-the-week/vote`),
+  with Sunday 09:00 opt-out SK/EN reminder emails (`totw-vote-email` job) and Monday 00:00 finalization
+  (`totw-draw` job). Admin redraw is removed and replaced by read-only `GET /admin/toast-of-the-week/:weekStart/results`.
+  Format, lint, typecheck, build, OpenAPI, all shared/api/web unit & integration tests, `toast-of-the-week.spec.ts`
+  and `accessibility.spec.ts` (light + dark, including `/vote`) pass.

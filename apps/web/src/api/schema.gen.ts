@@ -116,16 +116,16 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/v1/admin/toast-of-the-week/{weekStart}/redraw': {
+  '/api/v1/admin/toast-of-the-week/{weekStart}/results': {
     parameters: {
       query?: never;
       header?: never;
       path?: never;
       cookie?: never;
     };
-    get?: never;
+    get: operations['AdminController_getTotwResults'];
     put?: never;
-    post: operations['AdminController_redraw'];
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -397,6 +397,22 @@ export interface paths {
     };
     get: operations['TotwController_history'];
     put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/toast-of-the-week/vote': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['TotwController_getVoteState'];
+    put: operations['TotwController_submitVote'];
     post?: never;
     delete?: never;
     options?: never;
@@ -928,14 +944,19 @@ export interface components {
       }[];
       openFlags: number;
     };
-    ToastOfTheWeekDto_Output: {
+    AdminTotwResultsDto_Output: {
       /** Format: date */
       weekStart: string;
       /** @enum {string} */
       status: 'won' | 'none' | 'removed';
-      toast: {
+      /** @enum {string|null} */
+      decisionMethod: 'voted' | 'sole_candidate' | 'random_fallback' | null;
+      winningPoints: number | null;
+      voterCount: number;
+      candidates: {
+        rank: number;
         /** Format: uuid */
-        id: string;
+        toastId: string;
         user: {
           /** Format: uuid */
           id: string;
@@ -944,9 +965,17 @@ export interface components {
         };
         /** Format: date-time */
         eatenAt: string;
+        description: string | null;
         /** Format: uri */
-        photoUrl: string;
-      } | null;
+        photoUrl: string | null;
+        removed: boolean;
+        photoHidden: boolean;
+        isWinner: boolean;
+        points: number;
+        firstPlaceVotes: number;
+        secondPlaceVotes: number;
+        thirdPlaceVotes: number;
+      }[];
     };
     ClanPageDto_Output: {
       items: {
@@ -1241,8 +1270,29 @@ export interface components {
           /** Format: uri */
           photoUrl: string;
         } | null;
+        /** @enum {string|null} */
+        decisionMethod: 'voted' | 'sole_candidate' | 'random_fallback' | null;
+        winningPoints: number | null;
+        voterCount: number;
       }[];
       nextCursor: string | null;
+    };
+    TotwVoteStateDto_Output: {
+      /** Format: date */
+      weekStart: string;
+      open: boolean;
+      eligibleCount: number;
+      candidates: {
+        /** Format: uuid */
+        toastId: string;
+        /** Format: uri */
+        photoUrl: string;
+        description: string | null;
+      }[];
+      myVotes: string[];
+    };
+    SubmitTotwVoteDto: {
+      toastIds: string[];
     };
     HealthDto_Output: {
       /** @enum {string} */
@@ -1287,6 +1337,17 @@ export interface components {
           /** Format: uri */
           photoUrl: string;
         } | null;
+        /** @enum {string|null} */
+        decisionMethod: 'voted' | 'sole_candidate' | 'random_fallback' | null;
+        winningPoints: number | null;
+        voterCount: number;
+      } | null;
+      totwVoting: {
+        /** Format: date */
+        weekStart: string;
+        eligibleCount: number;
+        votableCount: number;
+        hasVoted: boolean;
       } | null;
     };
     UserLeaderboardDto_Output: {
@@ -1355,6 +1416,7 @@ export interface components {
         avatarId: number | null;
         /** @enum {string} */
         locale: 'sk' | 'en';
+        totwVoteEmail: boolean;
         /** @enum {string} */
         role: 'user' | 'admin';
         onboarded: boolean;
@@ -1369,6 +1431,7 @@ export interface components {
       avatarId?: number | null;
       /** @enum {string} */
       locale?: 'sk' | 'en';
+      totwVoteEmail?: boolean;
     };
     ToastSessionChangeResponseDto_Output: {
       session: {
@@ -1732,7 +1795,7 @@ export interface operations {
       };
     };
   };
-  AdminController_redraw: {
+  AdminController_getTotwResults: {
     parameters: {
       query?: never;
       header?: never;
@@ -1748,7 +1811,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['ToastOfTheWeekDto_Output'];
+          'application/json': components['schemas']['AdminTotwResultsDto_Output'];
         };
       };
     };
@@ -2249,6 +2312,48 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['ToastOfTheWeekPageDto_Output'];
+        };
+      };
+    };
+  };
+  TotwController_getVoteState: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TotwVoteStateDto_Output'];
+        };
+      };
+    };
+  };
+  TotwController_submitVote: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SubmitTotwVoteDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TotwVoteStateDto_Output'];
         };
       };
     };

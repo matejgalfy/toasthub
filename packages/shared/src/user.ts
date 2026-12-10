@@ -30,6 +30,7 @@ export const meSchema = z.object({
   displayName: z.string().nullable(),
   avatarId: avatarIdSchema.nullable(),
   locale: localeSchema,
+  totwVoteEmail: z.boolean(),
   role: userRoleSchema,
   onboarded: z.boolean(),
   // The clan the user is in right now; null when in none (the Clan tab links here).
@@ -46,5 +47,6 @@ export const updateMeSchema = z.strictObject({
   displayName: displayNameSchema.optional(),
   avatarId: avatarIdSchema.nullable().optional(),
   locale: localeSchema.optional(),
+  totwVoteEmail: z.boolean().optional(),
 });
 export type UpdateMe = z.infer<typeof updateMeSchema>;
