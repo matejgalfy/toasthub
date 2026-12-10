@@ -54,4 +54,15 @@ describe('withLoggedToasts', () => {
   it('leaves the clan streak to the server', () => {
     expect(withLoggedToasts(home, 1).clanStreak).toEqual(home.clanStreak);
   });
+
+  it('leaves a guest home payload untouched', () => {
+    const guest: HomeResponse = {
+      ...home,
+      todayCount: null,
+      streak: null,
+      clan: null,
+      clanStreak: null,
+    };
+    expect(withLoggedToasts(guest, 2)).toBe(guest);
+  });
 });

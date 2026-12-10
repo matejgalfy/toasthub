@@ -13,7 +13,7 @@ const NO_LIKES: LikeStats = { likeCount: 0, likedByMe: false };
 /** 🍞 likes on each of the given lead toasts, and whether the viewer gave one (SPEC §4.9). */
 export async function likeStats(
   db: DbExecutor,
-  viewerId: string,
+  viewerId: string | null,
   toastIds: string[],
 ): Promise<(toastId: string) => LikeStats> {
   if (toastIds.length === 0) return () => NO_LIKES;
@@ -21,7 +21,10 @@ export async function likeStats(
     .select({
       toastId: like.toastId,
       likeCount: count(),
-      likedByMe: sql<boolean>`bool_or(${like.userId} = ${viewerId})`,
+      likedByMe:
+        viewerId === null
+          ? sql<boolean>`false`
+          : sql<boolean>`bool_or(${like.userId} = ${viewerId})`,
     })
     .from(like)
     .where(inArray(like.toastId, toastIds))

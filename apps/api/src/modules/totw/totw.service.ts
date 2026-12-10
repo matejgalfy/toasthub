@@ -200,12 +200,21 @@ export class TotwService {
   }
 
   /** Sunday voting banner state for `/home`; null Mon–Sat or when < 2 Mon–Sat posts exist. */
-  async votingSummary(userId: string): Promise<HomeTotwVoting | null> {
+  async votingSummary(userId: string | null): Promise<HomeTotwVoting | null> {
     const today = localDate(this.clock());
     if (!isSunday(today)) return null;
     const currentWeek = mondayOf(today);
     const eligible = await this.eligibleCandidates(this.db, currentWeek);
     if (eligible.length < 2) return null;
+
+    if (userId === null) {
+      return {
+        weekStart: currentWeek,
+        eligibleCount: eligible.length,
+        votableCount: eligible.length,
+        hasVoted: false,
+      };
+    }
 
     const votableIds = new Set(eligible.filter((c) => c.userId !== userId).map((c) => c.id));
     let hasVoted = false;

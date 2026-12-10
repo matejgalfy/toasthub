@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Outlet } from 'react-router';
 
+import { useSession } from '@/features/auth/session';
 import { cn } from '@/lib/utils';
 
 import { AppHeader } from './app-header';
@@ -28,7 +29,7 @@ export function AppLayout({ wide = false }: { wide?: boolean }) {
   );
 }
 
-/** Pages without section navigation: landing, login, onboarding, errors. */
+/** Pages without section navigation: guest home, login, onboarding, errors. */
 export function PublicLayout() {
   return (
     <div className="flex min-h-dvh flex-col">
@@ -43,6 +44,12 @@ export function PublicLayout() {
       </main>
     </div>
   );
+}
+
+/** Signed-in layout for authenticated users, public layout for guests (SPEC §9 `/home`). */
+export function HomeLayout() {
+  const session = useSession();
+  return session.status === 'authenticated' ? <AppLayout /> : <PublicLayout />;
 }
 
 function SkipLink() {

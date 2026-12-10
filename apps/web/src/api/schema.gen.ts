@@ -1299,11 +1299,11 @@ export interface components {
       status: 'ok';
     };
     HomeResponseDto_Output: {
-      todayCount: number;
+      todayCount: number | null;
       streak: {
         current: number;
         longest: number;
-      };
+      } | null;
       clan: {
         /** Format: uuid */
         id: string;
@@ -2398,7 +2398,9 @@ export interface operations {
   };
   HomeController_get: {
     parameters: {
-      query?: never;
+      query?: {
+        locale?: 'sk' | 'en';
+      };
       header?: never;
       path?: never;
       cookie?: never;

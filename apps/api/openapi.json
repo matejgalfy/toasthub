@@ -1577,7 +1577,20 @@
     "/api/v1/home": {
       "get": {
         "operationId": "HomeController_get",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "locale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "sk",
+                "en"
+              ]
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",
@@ -4883,7 +4896,8 @@
           "todayCount": {
             "type": "integer",
             "minimum": 0,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "nullable": true
           },
           "streak": {
             "type": "object",
@@ -4903,7 +4917,8 @@
               "current",
               "longest"
             ],
-            "additionalProperties": false
+            "additionalProperties": false,
+            "nullable": true
           },
           "clan": {
             "type": "object",

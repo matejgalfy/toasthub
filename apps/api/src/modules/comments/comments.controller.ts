@@ -14,7 +14,7 @@ import {
 import { createZodDto, ZodResponse } from 'nestjs-zod';
 
 import type { AuthUser } from '../auth/auth.config';
-import { CurrentUser } from '../auth/auth.decorators';
+import { CurrentUser, OptionalAuth, OptionalUser } from '../auth/auth.decorators';
 import { CommentsService } from './comments.service';
 
 class ToastParamsDto extends createZodDto(toastParamsSchema) {}
@@ -31,11 +31,12 @@ class CommentPageDto extends createZodDto(commentPageSchema) {}
 export class CommentsController {
   constructor(private readonly comments: CommentsService) {}
 
-  /** Flat thread rows on a visible session's lead toast, oldest first. */
+  /** Flat thread rows on a visible session's lead toast, oldest first (readable by guests). */
   @Get('toasts/:id/comments')
+  @OptionalAuth()
   @ZodResponse({ status: 200, type: CommentPageDto })
   list(
-    @CurrentUser() user: AuthUser,
+    @OptionalUser() user: AuthUser | null,
     @Param() params: ToastParamsDto,
     @Query() query: CommentQueryDto,
   ): Promise<CommentPage> {

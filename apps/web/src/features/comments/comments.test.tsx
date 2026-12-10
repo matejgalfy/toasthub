@@ -577,4 +577,39 @@ describe('Comments', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Close' }));
     await vi.waitFor(() => expect(button).toHaveFocus());
   });
+
+  it('lets guests read, expand and collapse comment threads without write controls', async () => {
+    const user = userEvent.setup();
+    mockApi(() =>
+      jsonResponse(
+        200,
+        page([
+          { ...comment(ROOT, 'Guest visible root'), canDelete: false, likeCount: 2 },
+          { ...comment('root-2', 'Second root'), canDelete: false, likeCount: 0 },
+          { ...comment('root-3', 'Third root'), canDelete: false, likeCount: 0 },
+          { ...comment(REPLY, 'Guest visible reply', ROOT), canDelete: false, likeCount: 0 },
+        ]),
+      ),
+    );
+    renderWithApp(<Comments toastId={TOAST} />, { session: testSession('anonymous') });
+
+    expect(await screen.findByText('Guest visible root')).toBeVisible();
+    expect(screen.queryByText('Guest visible reply')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Mia' })).not.toBeInTheDocument();
+    expect(screen.getAllByText('Mia')).toHaveLength(3);
+    expect(screen.getByText('2')).toBeVisible();
+    expect(screen.queryByRole('textbox', { name: 'Comment' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Like / })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Reply to / })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Report comment / })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Delete comment / })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Show all comments' }));
+    expect(await screen.findByText('Guest visible reply')).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: 'Hide replies to Mia' }));
+    expect(screen.queryByText('Guest visible reply')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Show replies to Mia' }));
+    expect(screen.getByText('Guest visible reply')).toBeVisible();
+  });
 });

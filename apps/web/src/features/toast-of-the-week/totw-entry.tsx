@@ -10,6 +10,7 @@ import {
 } from '@toasthub/shared';
 
 import { UserAvatar } from '@/components/user-avatar';
+import { useSession } from '@/features/auth/session';
 import { useFormat } from '@/i18n/format';
 
 /** "19 Oct – 25 Oct 2026" for the week starting on `weekStart`. */
@@ -43,6 +44,7 @@ function useOutcomeLabel(entry: ToastOfTheWeek): string | null {
  */
 export function TotwEntry({ entry, eager = false }: { entry: ToastOfTheWeek; eager?: boolean }) {
   const { t } = useTranslation();
+  const signedIn = useSession().status === 'authenticated';
   const week = useWeekLabel()(entry.weekStart);
   const outcome = useOutcomeLabel(entry);
 
@@ -70,9 +72,13 @@ export function TotwEntry({ entry, eager = false }: { entry: ToastOfTheWeek; eag
       <div className="flex items-center gap-3">
         <UserAvatar name={user.displayName} avatarId={user.avatarId} size="sm" />
         <div className="flex min-w-0 flex-col">
-          <Link to={`/u/${user.id}`} className="font-medium wrap-break-word hover:underline">
-            {user.displayName}
-          </Link>
+          {signedIn ? (
+            <Link to={`/u/${user.id}`} className="font-medium wrap-break-word hover:underline">
+              {user.displayName}
+            </Link>
+          ) : (
+            <span className="font-medium wrap-break-word">{user.displayName}</span>
+          )}
           <span className="text-xs text-muted-foreground">
             {outcome ? `${week} · ${outcome}` : week}
           </span>

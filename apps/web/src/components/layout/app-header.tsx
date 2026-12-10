@@ -1,8 +1,9 @@
 import { Settings, ShieldCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Link, NavLink } from 'react-router';
+import { Link, NavLink, useLocation } from 'react-router';
 
-import { useUser } from '@/features/auth/session';
+import { Button } from '@/components/ui/button';
+import { useSession, useUser } from '@/features/auth/session';
 import { cn } from '@/lib/utils';
 
 import { LanguageSwitch } from './language-switch';
@@ -16,6 +17,9 @@ interface AppHeaderProps {
 
 export function AppHeader({ showNav = false, wide = false }: AppHeaderProps) {
   const { t } = useTranslation();
+  const session = useSession();
+  const { pathname } = useLocation();
+  const showLogin = !showNav && session.status === 'anonymous' && pathname !== '/login';
   return (
     <header className="sticky top-0 z-10 border-b bg-background/90 backdrop-blur">
       <div
@@ -25,7 +29,7 @@ export function AppHeader({ showNav = false, wide = false }: AppHeaderProps) {
         )}
       >
         <Link
-          to="/"
+          to="/home"
           className="flex items-center gap-2 rounded-md text-lg font-bold tracking-tight focus-visible:outline-2 focus-visible:outline-ring"
         >
           <span aria-hidden="true">🍞</span>
@@ -33,6 +37,11 @@ export function AppHeader({ showNav = false, wide = false }: AppHeaderProps) {
         </Link>
         {showNav && <TopNav />}
         <LanguageSwitch className="ml-auto" />
+        {showLogin && (
+          <Button asChild size="sm">
+            <Link to="/login">{t('pages.login.title')}</Link>
+          </Button>
+        )}
         {showNav && <AdminLink />}
         {showNav && <SettingsLink />}
       </div>

@@ -14,6 +14,7 @@ import { UserAvatar } from '@/components/user-avatar';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { useSession } from '@/features/auth/session';
 import { useFormat } from '@/i18n/format';
 import { cn } from '@/lib/utils';
 
@@ -29,6 +30,7 @@ import {
 export function Comments({ toastId }: { toastId: string }) {
   const { t } = useTranslation();
   const id = useId();
+  const signedIn = useSession().status === 'authenticated';
   const [expanded, setExpanded] = useState(false);
   const [collapsedReplies, setCollapsedReplies] = useState<Set<string>>(() => new Set());
   const query = useInfiniteQuery(commentsQueryOptions(toastId, !expanded));
@@ -62,6 +64,7 @@ export function Comments({ toastId }: { toastId: string }) {
               <CommentRow
                 toastId={toastId}
                 comment={comment}
+                signedIn={signedIn}
                 parent={parent}
                 parentLink={parent ? `#${id}-${parent.id}` : undefined}
                 hasReplies={replyParents.has(comment.id)}
@@ -103,7 +106,7 @@ export function Comments({ toastId }: { toastId: string }) {
           {t('comments.loadMore')}
         </Button>
       )}
-      <CommentForm toastId={toastId} />
+      {signedIn && <CommentForm toastId={toastId} />}
     </section>
   );
 }
@@ -111,6 +114,7 @@ export function Comments({ toastId }: { toastId: string }) {
 function CommentRow({
   toastId,
   comment,
+  signedIn,
   parent,
   parentLink,
   hasReplies,
@@ -119,6 +123,7 @@ function CommentRow({
 }: {
   toastId: string;
   comment: Comment;
+  signedIn: boolean;
   parent: Comment | null;
   parentLink?: string;
   hasReplies: boolean;
@@ -135,6 +140,7 @@ function CommentRow({
   const authorName = comment.author?.displayName ?? t('comments.deleted');
   // Cached comments from before reactions were added may not have a count yet.
   const likeCount = Number.isFinite(comment.likeCount) ? comment.likeCount : 0;
+  const hasActions = signedIn || !comment.deleted || hasReplies;
   return (
     <article className="flex min-w-0 flex-col gap-1 border-l border-border pl-2 text-sm">
       {parent && (
@@ -150,12 +156,16 @@ function CommentRow({
               avatarId={comment.author.avatarId}
               size="sm"
             />
-            <Link
-              to={`/u/${comment.author.id}`}
-              className="font-medium wrap-break-word hover:underline"
-            >
-              {comment.author.displayName}
-            </Link>
+            {signedIn ? (
+              <Link
+                to={`/u/${comment.author.id}`}
+                className="font-medium wrap-break-word hover:underline"
+              >
+                {comment.author.displayName}
+              </Link>
+            ) : (
+              <span className="font-medium wrap-break-word">{comment.author.displayName}</span>
+            )}
           </>
         )}
         <time dateTime={comment.createdAt} className="text-xs text-muted-foreground">
@@ -165,80 +175,93 @@ function CommentRow({
       <p className="wrap-anywhere whitespace-pre-wrap">
         {comment.deleted ? t('comments.deleted') : comment.body}
       </p>
-      <div className="flex flex-wrap gap-1">
-        {!comment.deleted && (
-          <Button
-            variant="ghost"
-            size="xs"
-            aria-pressed={comment.likedByMe}
-            disabled={like.isPending}
-            className={cn(
-              'tabular-nums',
-              comment.likedByMe && 'bg-secondary text-secondary-foreground',
-            )}
-            onClick={() => {
-              like.mutate({ commentId: comment.id, liked: !comment.likedByMe });
-            }}
-          >
-            <span aria-hidden="true" className={cn(!comment.likedByMe && 'grayscale')}>
-              🍞
-            </span>
-            <span className="sr-only">{t('feed.like')}</span>{' '}
-            <span>{format.number(likeCount)}</span>
-          </Button>
-        )}
-        <Button
-          variant="ghost"
-          size="xs"
-          aria-label={t('comments.replyTo', { name: authorName })}
-          aria-expanded={replying}
-          onClick={() => {
-            setReplying(!replying);
-          }}
-        >
-          {t('comments.reply')}
-        </Button>
-        {hasReplies && (
-          <Button
-            variant="ghost"
-            size="xs"
-            aria-label={t(repliesExpanded ? 'comments.hideRepliesTo' : 'comments.showRepliesTo', {
-              name: authorName,
-            })}
-            aria-expanded={repliesExpanded}
-            onClick={onToggleReplies}
-          >
-            {t(repliesExpanded ? 'comments.hideReplies' : 'comments.showReplies')}
-          </Button>
-        )}
-        {!comment.deleted && (
-          <Button
-            variant="ghost"
-            size="xs"
-            className="text-muted-foreground"
-            aria-label={t('comments.reportBy', { name: authorName })}
-            onClick={() => {
-              setReporting(true);
-            }}
-          >
-            {t('comments.report')}
-          </Button>
-        )}
-        {comment.canDelete && !comment.deleted && (
-          <Button
-            variant="ghost"
-            size="xs"
-            className="text-destructive"
-            aria-label={t('comments.deleteBy', { name: authorName })}
-            disabled={remove.isPending}
-            onClick={() => {
-              setDeleting(true);
-            }}
-          >
-            {t('comments.delete')}
-          </Button>
-        )}
-      </div>
+      {hasActions && (
+        <div className="flex flex-wrap items-center gap-1">
+          {!comment.deleted &&
+            (signedIn ? (
+              <Button
+                variant="ghost"
+                size="xs"
+                aria-pressed={comment.likedByMe}
+                disabled={like.isPending}
+                className={cn(
+                  'tabular-nums',
+                  comment.likedByMe && 'bg-secondary text-secondary-foreground',
+                )}
+                onClick={() => {
+                  like.mutate({ commentId: comment.id, liked: !comment.likedByMe });
+                }}
+              >
+                <span aria-hidden="true" className={cn(!comment.likedByMe && 'grayscale')}>
+                  🍞
+                </span>
+                <span className="sr-only">{t('feed.like')}</span>{' '}
+                <span>{format.number(likeCount)}</span>
+              </Button>
+            ) : (
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-xs font-medium text-muted-foreground tabular-nums">
+                <span aria-hidden="true" className="grayscale">
+                  🍞
+                </span>
+                <span className="sr-only">{t('feed.likes')}</span>{' '}
+                <span>{format.number(likeCount)}</span>
+              </span>
+            ))}
+          {signedIn && (
+            <Button
+              variant="ghost"
+              size="xs"
+              aria-label={t('comments.replyTo', { name: authorName })}
+              aria-expanded={replying}
+              onClick={() => {
+                setReplying(!replying);
+              }}
+            >
+              {t('comments.reply')}
+            </Button>
+          )}
+          {hasReplies && (
+            <Button
+              variant="ghost"
+              size="xs"
+              aria-label={t(repliesExpanded ? 'comments.hideRepliesTo' : 'comments.showRepliesTo', {
+                name: authorName,
+              })}
+              aria-expanded={repliesExpanded}
+              onClick={onToggleReplies}
+            >
+              {t(repliesExpanded ? 'comments.hideReplies' : 'comments.showReplies')}
+            </Button>
+          )}
+          {signedIn && !comment.deleted && (
+            <Button
+              variant="ghost"
+              size="xs"
+              className="text-muted-foreground"
+              aria-label={t('comments.reportBy', { name: authorName })}
+              onClick={() => {
+                setReporting(true);
+              }}
+            >
+              {t('comments.report')}
+            </Button>
+          )}
+          {signedIn && comment.canDelete && !comment.deleted && (
+            <Button
+              variant="ghost"
+              size="xs"
+              className="text-destructive"
+              aria-label={t('comments.deleteBy', { name: authorName })}
+              disabled={remove.isPending}
+              onClick={() => {
+                setDeleting(true);
+              }}
+            >
+              {t('comments.delete')}
+            </Button>
+          )}
+        </div>
+      )}
       {like.isError && <p role="alert">{t(errorMessageKey(like.error))}</p>}
       <ConfirmDialog
         open={deleting}

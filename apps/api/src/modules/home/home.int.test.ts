@@ -25,11 +25,11 @@ afterEach(async () => {
   await app.close();
 });
 
-async function getHome(as: SignedIn): Promise<HomeResponse> {
+async function getHome(as: SignedIn | null, query = ''): Promise<HomeResponse> {
   const res = await app.inject({
     method: 'GET',
-    url: '/api/v1/home',
-    headers: { cookie: as.cookie },
+    url: `/api/v1/home${query}`,
+    headers: as ? { cookie: as.cookie } : {},
   });
   expect(res.statusCode).toBe(200);
   return res.json<HomeResponse>();
@@ -56,9 +56,32 @@ async function expectedFact(locale: 'sk' | 'en') {
 }
 
 describe('GET /home', () => {
-  it('requires a session', async () => {
-    const res = await app.inject({ method: 'GET', url: '/api/v1/home' });
-    expect(res.statusCode).toBe(401);
+  it('serves public home data to guests and respects ?locale=', async () => {
+    expect(await getHome(null)).toEqual({
+      todayCount: null,
+      streak: null,
+      clan: null,
+      clanStreak: null,
+      fact: await expectedFact('en'),
+      toastOfTheWeek: null,
+      totwVoting: null,
+    });
+
+    expect((await getHome(null, '?locale=sk')).fact).toEqual(await expectedFact('sk'));
+
+    const badLocale = await app.inject({ method: 'GET', url: '/api/v1/home?locale=fr' });
+    expect(badLocale.statusCode).toBe(400);
+  });
+
+  it('treats a banned user as a guest on /home', async () => {
+    await addToasts(ann.userId, [0]);
+    await db.update(user).set({ status: 'banned' }).where(eq(user.id, ann.userId));
+    expect(await getHome(ann)).toMatchObject({
+      todayCount: null,
+      streak: null,
+      clan: null,
+      clanStreak: null,
+    });
   });
 
   it('starts at zero for a new user', async () => {

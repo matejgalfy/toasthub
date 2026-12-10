@@ -114,8 +114,25 @@ async function annPhoto(): Promise<string> {
 }
 
 describe('comments auth', () => {
-  it('requires a session for listing, creating and deleting comments', async () => {
-    expectError(await list(null, UNKNOWN_ID), 401, 'UNAUTHENTICATED');
+  it('allows guests to list comments read-only and requires a session for mutations', async () => {
+    const toastId = await annToast();
+    const created = (await post(ann, toastId, { body: 'Crispy!' })).json<Comment>();
+    await likeComment(bob, created.id);
+
+    const guestRes = await list(null, toastId);
+    expect(guestRes.statusCode).toBe(200);
+    expect(guestRes.json<CommentPage>().items).toEqual([
+      expect.objectContaining({
+        id: created.id,
+        body: 'Crispy!',
+        deleted: false,
+        canDelete: false,
+        likeCount: 1,
+        likedByMe: false,
+      }),
+    ]);
+
+    expectError(await list(null, UNKNOWN_ID), 404, 'NOT_FOUND');
     expectError(await post(null, UNKNOWN_ID), 401, 'UNAUTHENTICATED');
     expectError(await remove(null, UNKNOWN_ID), 401, 'UNAUTHENTICATED');
     expectError(await likeComment(null, UNKNOWN_ID), 401, 'UNAUTHENTICATED');

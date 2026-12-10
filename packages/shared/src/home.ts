@@ -3,6 +3,13 @@ import { z } from 'zod';
 import { clanAvatarIdSchema } from './clan.js';
 import { streakSchema } from './streak.js';
 import { homeTotwVotingSchema, toastOfTheWeekSchema } from './toast-of-the-week.js';
+import { localeSchema } from './user.js';
+
+/** `?locale=` for `GET /home`: chooses the fact language for guests (signed-in users default to their saved locale). */
+export const homeQuerySchema = z.object({
+  locale: localeSchema.optional(),
+});
+export type HomeQuery = z.infer<typeof homeQuerySchema>;
 
 /** The toast fact of the day in the user's locale (SPEC §4.11). */
 export const factSchema = z.object({
@@ -20,10 +27,11 @@ export const homeClanSchema = z.object({
 export type HomeClan = z.infer<typeof homeClanSchema>;
 
 export const homeResponseSchema = z.object({
-  // The caller's countable toasts today (Europe/Bratislava).
-  todayCount: z.int().nonnegative(),
-  streak: streakSchema,
-  // The caller's clan and its streak; both null when not in a clan.
+  // The caller's countable toasts today (Europe/Bratislava); null for guests.
+  todayCount: z.int().nonnegative().nullable(),
+  // The caller's streak; null for guests.
+  streak: streakSchema.nullable(),
+  // The caller's clan and its streak; both null when not in a clan or for guests.
   clan: homeClanSchema.nullable(),
   clanStreak: streakSchema.nullable(),
   // Null only while there are no facts at all.

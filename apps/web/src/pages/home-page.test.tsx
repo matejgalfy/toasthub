@@ -544,6 +544,72 @@ describe('HomePage global feed (§4.14)', () => {
     expect(await screen.findByText('No toasts yet. Log the first one!')).toBeVisible();
   });
 
+  it('shows a read-only homepage with sign-in CTA for guests', async () => {
+    const guestHome: HomeResponse = {
+      todayCount: null,
+      streak: null,
+      clan: null,
+      clanStreak: null,
+      fact: { id: 1, text: 'Toast was invented to rescue stale bread.' },
+      toastOfTheWeek: {
+        weekStart: '2026-10-19',
+        status: 'won',
+        decisionMethod: 'voted',
+        winningPoints: 9,
+        voterCount: 3,
+        toast: {
+          id: '01900000-0000-7000-8000-000000000099',
+          user: { id: '01900000-0000-7000-8000-000000000098', displayName: 'Eva', avatarId: null },
+          eatenAt: '2026-10-20T08:00:00.000Z',
+          photoUrl: 'https://photos.example/eva.webp',
+        },
+      },
+      totwVoting: {
+        weekStart: '2026-10-26',
+        eligibleCount: 4,
+        votableCount: 4,
+        hasVoted: false,
+      },
+    };
+    const requests = mockApi(
+      (request) =>
+        new URL(request.url).pathname.endsWith('/comments')
+          ? jsonResponse(200, { items: [], nextCursor: null })
+          : jsonResponse(200, guestHome),
+      [feedItem({ likeCount: 3, description: 'Golden crust' })],
+    );
+    renderWithApp(<HomePage />, { session: testSession('anonymous'), path: '/home' });
+
+    expect(screen.getByRole('link', { name: 'Log in with email' })).toHaveAttribute(
+      'href',
+      '/login',
+    );
+    expect(screen.queryByRole('button', { name: 'Toast' })).not.toBeInTheDocument();
+    expect(await screen.findByText('Toast was invented to rescue stale bread.')).toBeVisible();
+    expect(screen.queryByRole('group', { name: 'Streak 🔥' })).not.toBeInTheDocument();
+
+    // Sunday voting prompts guests to log in.
+    expect(screen.getByRole('link', { name: 'Log in to vote' })).toHaveAttribute('href', '/login');
+
+    // Toast of the week and feed show plain-text author names without links to auth-only profiles.
+    expect(screen.getByText('Eva')).toBeVisible();
+    expect(screen.queryByRole('link', { name: 'Eva' })).not.toBeInTheDocument();
+
+    const feed = screen.getByRole('region', { name: 'Toasts from everyone' });
+    expect(await within(feed).findByText('Golden crust')).toBeVisible();
+    expect(within(feed).getByText('Mia')).toBeVisible();
+    expect(within(feed).queryByRole('link', { name: 'Mia' })).not.toBeInTheDocument();
+    expect(within(feed).queryByRole('button', { name: /^Like / })).not.toBeInTheDocument();
+    expect(within(feed).queryByRole('button', { name: 'Report' })).not.toBeInTheDocument();
+    expect(
+      within(feed).queryByRole('button', { name: 'Edit description' }),
+    ).not.toBeInTheDocument();
+    expect(within(feed).getByText('3')).toBeVisible();
+
+    const homeRequest = requests.find((r) => new URL(r.url).pathname === '/api/v1/home');
+    expect(new URL(homeRequest?.url ?? '').searchParams.get('locale')).toBe('en');
+  });
+
   it('shows an arrow while the feed is below the screen, which scrolls to it', async () => {
     const user = userEvent.setup();
     const observer = fakeIntersectionObserver();

@@ -316,7 +316,7 @@ describe('Sunday voting (GET/PUT /toast-of-the-week/vote and /home totwVoting)',
       expect(Object.keys(candidate).sort()).toEqual(['description', 'photoUrl', 'toastId']);
     }
 
-    // Home shows Sunday voting state with hasVoted: false.
+    // Home shows Sunday voting state with hasVoted: false (and guests see all eligible posts).
     const homeBefore = (
       await app.inject({ url: '/api/v1/home', headers: { cookie: ann.cookie } })
     ).json<HomeResponse>();
@@ -324,6 +324,13 @@ describe('Sunday voting (GET/PUT /toast-of-the-week/vote and /home totwVoting)',
       weekStart: thisWeek,
       eligibleCount: 4,
       votableCount: 3,
+      hasVoted: false,
+    });
+    const guestHome = (await app.inject({ url: '/api/v1/home' })).json<HomeResponse>();
+    expect(guestHome.totwVoting).toEqual({
+      weekStart: thisWeek,
+      eligibleCount: 4,
+      votableCount: 4,
       hasVoted: false,
     });
 

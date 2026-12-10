@@ -206,8 +206,30 @@ describe('GET /feed (§4.14)', () => {
     expect(second.nextCursor).toBeNull();
   });
 
-  it('is a 401 without a session and a 400 for a bad cursor or limit', async () => {
-    expect((await get(null, '/feed')).statusCode).toBe(401);
+  it('is readable by guests with likedByMe false and returns 400 for a bad cursor or limit', async () => {
+    const session = await addSession(bob.userId, hoursAgo(1), {
+      count: 2,
+      photo: true,
+      description: 'Public breakfast',
+    });
+    await db.insert(like).values({ userId: ann.userId, toastId: session.leadId });
+
+    const guestRes = await get(null, '/feed');
+    expect(guestRes.statusCode).toBe(200);
+    const guestPage = guestRes.json<FeedPage>();
+    expect(guestPage.items).toHaveLength(1);
+    expect(guestPage.items[0]).toMatchObject({
+      sessionId: session.sessionId,
+      toastId: session.leadId,
+      user: { id: bob.userId, displayName: 'Bob' },
+      count: 2,
+      description: 'Public breakfast',
+      likeCount: 1,
+      likedByMe: false,
+    });
+    expect(guestPage.items[0]?.photoUrl).toContain(`toasts/${bob.userId}/`);
+
+    expect((await get(null, '/feed?cursor=nonsense')).statusCode).toBe(400);
     expect((await get(ann, '/feed?cursor=nonsense')).statusCode).toBe(400);
     expect((await get(ann, '/feed?limit=51')).statusCode).toBe(400);
   });

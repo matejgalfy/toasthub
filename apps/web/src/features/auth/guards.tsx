@@ -34,7 +34,17 @@ export function RequireAdmin() {
   return <Outlet />;
 }
 
-/** Public-only pages (landing, login): signed-in users go straight to /home. */
+/** Guests and onboarded users; signed-in users who haven't finished onboarding go there first. */
+export function AllowGuestOrOnboarded() {
+  const session = useSession();
+  if (session.status === 'loading') return <PageSpinner />;
+  if (session.status === 'authenticated' && !session.user.onboarded) {
+    return <Navigate to="/onboarding" replace />;
+  }
+  return <Outlet />;
+}
+
+/** Public-only pages (login): signed-in users go straight to /home. */
 export function RedirectIfAuthenticated() {
   const session = useSession();
   if (session.status === 'loading') return <PageSpinner />;

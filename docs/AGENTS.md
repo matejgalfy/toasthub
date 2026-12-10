@@ -203,9 +203,9 @@ docs              SPEC.md, PLAN.md, AGENTS.md, DEPLOY.md
 - Rate limits: `consumeRateLimit(db, '<prefix>:<key>', { window, max }, { cost })` from `src/common/rate-limit.ts`.
   It counts in Postgres, so every api replica shares the limit (SPEC §12 D61). Never keep a counter in memory.
 - Don't use `import type` for classes that Nest injects. DI needs the runtime reference for decorator metadata.
-- Every route needs an active session unless marked `@Public()` (global `SessionGuard`). Admin routes add
-  `@UseGuards(AdminGuard)`. Get the caller with `@CurrentUser()`. Never return another user's email (only the
-  `/admin/users` items carry one, D52).
+- Every route needs an active session unless marked `@Public()` or `@OptionalAuth()` (global `SessionGuard`).
+  Admin routes add `@UseGuards(AdminGuard)`. Get the caller with `@CurrentUser()` (or `@OptionalUser()` on
+  `@OptionalAuth()` routes). Never return another user's email (only the `/admin/users` items carry one, D52).
 
 **Web (`apps/web`)**
 
@@ -232,7 +232,8 @@ docs              SPEC.md, PLAN.md, AGENTS.md, DEPLOY.md
 - API calls: `unwrap(api.GET('/api/v1/…'))` inside a TanStack Query hook. It throws `ApiError` (`code`,
   `status`, `fields`); show `t(errorMessageKey(error))`. Never hand-write a request or response type.
 - Route guards (`src/features/auth/guards.tsx`) are layout routes: `RequireAuth` > `RequireOnboarded` >
-  `RequireAdmin`, plus `RedirectIfAuthenticated` for landing and login. Read the user with `useUser()`.
+  `RequireAdmin`, plus `AllowGuestOrOnboarded` for `/home` and `RedirectIfAuthenticated` for `/login`. Read the
+  user with `useUser()` (or `useSession()` on routes guests can visit).
 - The session is the `['me']` query (`features/auth/me-query.ts`): `null` = signed out. Any 401 sets it to
   `null`, so the guards send the user to `/login`. Change the own profile with `useUpdateMe()`
   (`features/account`), which writes the response back into that query. Language changes go through

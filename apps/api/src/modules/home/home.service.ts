@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { type HomeResponse, type LocalDate, localDate } from '@toasthub/shared';
+import { type HomeResponse, Locale, type LocalDate, localDate } from '@toasthub/shared';
 import { and, count, eq, isNull } from 'drizzle-orm';
 
 import { AppError } from '../../common/errors/app-error';
@@ -19,8 +19,25 @@ export class HomeService {
     private readonly totw: TotwService,
   ) {}
 
-  async get(userId: string): Promise<HomeResponse> {
+  async get(userId: string | null, locale?: Locale): Promise<HomeResponse> {
     const today = localDate(new Date());
+    if (userId === null) {
+      const [fact, toastOfTheWeek, totwVoting] = await Promise.all([
+        this.facts.forDay(today, locale ?? Locale.en),
+        this.totw.lastWeek(today),
+        this.totw.votingSummary(null),
+      ]);
+      return {
+        todayCount: null,
+        streak: null,
+        clan: null,
+        clanStreak: null,
+        fact,
+        toastOfTheWeek,
+        totwVoting,
+      };
+    }
+
     const [me] = await this.db
       .select({
         locale: user.locale,
@@ -36,7 +53,7 @@ export class HomeService {
       this.countOn(userId, today),
       this.streaks.forUser(userId, today),
       me.clan ? this.streaks.forClan(me.clan.id, today) : null,
-      this.facts.forDay(today, me.locale),
+      this.facts.forDay(today, locale ?? me.locale),
       this.totw.lastWeek(today),
       this.totw.votingSummary(userId),
     ]);

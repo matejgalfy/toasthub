@@ -17,7 +17,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { useUser } from '@/features/auth/session';
+import { useSession } from '@/features/auth/session';
 import { Comments } from '@/features/comments/comments';
 import { useFormat } from '@/i18n/format';
 import { cn } from '@/lib/utils';
@@ -37,7 +37,8 @@ export function FeedList({
   empty: string;
 }) {
   const { t } = useTranslation();
-  const user = useUser();
+  const session = useSession();
+  const user = session.status === 'authenticated' ? session.user : null;
   const like = useToggleLike();
   const [reporting, setReporting] = useState<FeedItem | null>(null);
   const [editing, setEditing] = useState<FeedItem | null>(null);
@@ -69,6 +70,7 @@ export function FeedList({
           <li key={item.sessionId}>
             <FeedItem
               item={item}
+              signedIn={user !== null}
               onLike={() => {
                 toggleLike(item);
               }}
@@ -76,7 +78,7 @@ export function FeedList({
                 setReporting(item);
               }}
               onEditDescription={
-                user.id === item.user.id
+                user?.id === item.user.id
                   ? () => {
                       setEditing(item);
                     }
@@ -110,11 +112,13 @@ export function FeedList({
 
 function FeedItem({
   item,
+  signedIn,
   onLike,
   onReport,
   onEditDescription,
 }: {
   item: FeedItem;
+  signedIn: boolean;
   onLike: () => void;
   onReport: () => void;
   onEditDescription?: () => void;
@@ -129,9 +133,13 @@ function FeedItem({
         <div className="flex items-center gap-3">
           <UserAvatar name={user.displayName} avatarId={user.avatarId} size="sm" />
           <div className="flex min-w-0 flex-col">
-            <Link to={`/u/${user.id}`} className="font-medium wrap-break-word hover:underline">
-              {user.displayName}
-            </Link>
+            {signedIn ? (
+              <Link to={`/u/${user.id}`} className="font-medium wrap-break-word hover:underline">
+                {user.displayName}
+              </Link>
+            ) : (
+              <span className="font-medium wrap-break-word">{user.displayName}</span>
+            )}
             <span className="text-xs text-muted-foreground">{format.dateTime(item.loggedAt)}</span>
           </div>
           <span className="ml-auto shrink-0 font-semibold tabular-nums">{toasts}</span>
@@ -158,25 +166,35 @@ function FeedItem({
           </Button>
         )}
         <div className="flex items-center justify-between gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-pressed={item.likedByMe}
-            onClick={onLike}
-            className={cn(
-              'tabular-nums',
-              item.likedByMe && 'bg-secondary text-secondary-foreground',
-            )}
-          >
-            <span aria-hidden="true" className={cn(!item.likedByMe && 'grayscale')}>
-              🍞
+          {signedIn ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-pressed={item.likedByMe}
+              onClick={onLike}
+              className={cn(
+                'tabular-nums',
+                item.likedByMe && 'bg-secondary text-secondary-foreground',
+              )}
+            >
+              <span aria-hidden="true" className={cn(!item.likedByMe && 'grayscale')}>
+                🍞
+              </span>
+              {/* Named "Like 3": the visible count must be part of the name (WCAG 2.5.3). */}
+              <span className="sr-only">{t('feed.like')}</span>{' '}
+              <span>{format.number(item.likeCount)}</span>
+            </Button>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 py-1 text-sm font-medium text-muted-foreground tabular-nums">
+              <span aria-hidden="true" className="grayscale">
+                🍞
+              </span>
+              <span className="sr-only">{t('feed.likes')}</span>{' '}
+              <span>{format.number(item.likeCount)}</span>
             </span>
-            {/* Named "Like 3": the visible count must be part of the name (WCAG 2.5.3). */}
-            <span className="sr-only">{t('feed.like')}</span>{' '}
-            <span>{format.number(item.likeCount)}</span>
-          </Button>
-          {/* Only photos can be reported (BR-MOD-3). */}
-          {item.photoUrl && (
+          )}
+          {/* Only photos can be reported, and only by signed-in users (BR-MOD-3, D73). */}
+          {signedIn && item.photoUrl && (
             <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={onReport}>
               <Flag aria-hidden="true" />
               {t('feed.report')}

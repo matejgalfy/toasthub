@@ -12,33 +12,35 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { TotwEntry } from '@/features/toast-of-the-week/totw-entry';
 import { useFormat } from '@/i18n/format';
 
-/** The streaks, the fact of the day, Sunday voting card and Toast of the week (SPEC §9 `/home`). */
-export function HomeCards({ home }: { home: HomeResponse }) {
+/** The streaks (when signed in), the fact of the day, Sunday voting card and Toast of the week (SPEC §9 `/home`). */
+export function HomeCards({ home, signedIn }: { home: HomeResponse; signedIn: boolean }) {
   const { t } = useTranslation();
   return (
     <>
-      <div className="grid grid-cols-2 gap-3">
-        {/* Announces the new streak after "+ Toast". */}
-        <StreakCard label={t('home.streak.label')} streak={home.streak} live />
-        {home.clan && home.clanStreak && (
-          <Link
-            to={`/clans/${home.clan.id}`}
-            className="rounded-xl transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 [&>*]:hover:bg-accent"
-          >
-            <StreakCard
-              label={t('home.clanStreak.label')}
-              streak={home.clanStreak}
-              media={<ClanAvatar name={home.clan.name} avatarId={home.clan.avatarId} size="sm" />}
-            />
-          </Link>
-        )}
-      </div>
+      {home.streak !== null && (
+        <div className="grid grid-cols-2 gap-3">
+          {/* Announces the new streak after "+ Toast". */}
+          <StreakCard label={t('home.streak.label')} streak={home.streak} live />
+          {home.clan && home.clanStreak && (
+            <Link
+              to={`/clans/${home.clan.id}`}
+              className="rounded-xl transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 [&>*]:hover:bg-accent"
+            >
+              <StreakCard
+                label={t('home.clanStreak.label')}
+                streak={home.clanStreak}
+                media={<ClanAvatar name={home.clan.name} avatarId={home.clan.avatarId} size="sm" />}
+              />
+            </Link>
+          )}
+        </div>
+      )}
       {home.fact && (
         <InfoCard icon={<Lightbulb aria-hidden="true" />} title={t('home.fact.title')}>
           <p>{home.fact.text}</p>
         </InfoCard>
       )}
-      {home.totwVoting && <SundayVotingCard voting={home.totwVoting} />}
+      {home.totwVoting && <SundayVotingCard voting={home.totwVoting} signedIn={signedIn} />}
       <InfoCard icon={<Trophy aria-hidden="true" />} title={t('home.toastOfTheWeek.title')}>
         {home.toastOfTheWeek ? (
           <TotwEntry entry={home.toastOfTheWeek} eager />
@@ -50,8 +52,26 @@ export function HomeCards({ home }: { home: HomeResponse }) {
   );
 }
 
-function SundayVotingCard({ voting }: { voting: HomeTotwVoting }) {
+function SundayVotingCard({ voting, signedIn }: { voting: HomeTotwVoting; signedIn: boolean }) {
   const { t } = useTranslation();
+  if (!signedIn) {
+    return (
+      <InfoCard icon={<Vote aria-hidden="true" />} title={t('home.totwVoting.title')}>
+        <div className="flex flex-col gap-3">
+          <p className="text-muted-foreground">
+            {t('home.totwVoting.guestBody', { count: voting.eligibleCount })}
+          </p>
+          <div>
+            <Button asChild>
+              <Link to="/login" state={{ from: { pathname: '/vote' } }}>
+                {t('home.totwVoting.guestCta')}
+              </Link>
+            </Button>
+          </div>
+        </div>
+      </InfoCard>
+    );
+  }
   return (
     <InfoCard icon={<Vote aria-hidden="true" />} title={t('home.totwVoting.title')}>
       <div className="flex flex-col gap-3">

@@ -4,6 +4,8 @@ import { type RefObject, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
+import { useSession } from '@/features/auth/session';
+import { cn } from '@/lib/utils';
 
 import { globalFeedQueryOptions } from './feed-api';
 import { FeedList } from './feed-list';
@@ -15,10 +17,11 @@ import { FeedList } from './feed-list';
 export function GlobalFeed() {
   const { t } = useTranslation();
   const id = useId();
+  const signedIn = useSession().status === 'authenticated';
   const feed = useInfiniteQuery(globalFeedQueryOptions);
   const section = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const below = useIsBelowScreen(section);
+  const below = useIsBelowScreen(section, signedIn);
 
   const jump = () => {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -41,7 +44,12 @@ export function GlobalFeed() {
           size="icon-lg"
           aria-label={t('feed.jump')}
           onClick={jump}
-          className="fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 rounded-full shadow-lg md:bottom-6"
+          className={cn(
+            'fixed right-4 z-20 rounded-full shadow-lg md:bottom-6',
+            signedIn
+              ? 'bottom-[calc(5rem+env(safe-area-inset-bottom))]'
+              : 'bottom-[calc(1.5rem+env(safe-area-inset-bottom))]',
+          )}
         >
           <ArrowDown className="size-5" aria-hidden="true" />
         </Button>
@@ -51,11 +59,11 @@ export function GlobalFeed() {
 }
 
 /**
- * Whether the element lies wholly below the visible part of the screen. The bottom 80 px don't count as
- * visible: the tab bar covers them on phones. False until the browser has measured, and without
+ * Whether the element lies wholly below the visible part of the screen. When the mobile tab bar is
+ * mounted, the bottom 80 px don't count as visible. False until the browser has measured, and without
  * IntersectionObserver.
  */
-function useIsBelowScreen(ref: RefObject<HTMLElement | null>): boolean {
+function useIsBelowScreen(ref: RefObject<HTMLElement | null>, hasTabBar: boolean): boolean {
   const [below, setBelow] = useState(false);
   useEffect(() => {
     const element = ref.current;
@@ -66,12 +74,12 @@ function useIsBelowScreen(ref: RefObject<HTMLElement | null>): boolean {
         if (!entry) return;
         setBelow(!entry.isIntersecting && entry.boundingClientRect.top > 0);
       },
-      { rootMargin: '0px 0px -80px 0px' },
+      { rootMargin: hasTabBar ? '0px 0px -80px 0px' : '0px' },
     );
     observer.observe(element);
     return () => {
       observer.disconnect();
     };
-  }, [ref]);
+  }, [ref, hasTabBar]);
   return below;
 }

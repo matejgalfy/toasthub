@@ -58,7 +58,7 @@ export class CommentsService {
   constructor(@Inject(DB) private readonly db: Database) {}
 
   async list(
-    viewer: AuthUser,
+    viewer: AuthUser | null,
     toastId: string,
     { cursor, limit, topLevel }: CommentQuery,
   ): Promise<CommentPage> {
@@ -87,7 +87,10 @@ export class CommentsService {
             .select({
               commentId: commentLike.commentId,
               likeCount: count(),
-              likedByMe: sql<boolean>`bool_or(${commentLike.userId} = ${viewer.id})`,
+              likedByMe:
+                viewer === null
+                  ? sql<boolean>`false`
+                  : sql<boolean>`bool_or(${commentLike.userId} = ${viewer.id})`,
             })
             .from(commentLike)
             .where(
@@ -265,7 +268,7 @@ export class CommentsService {
 
   private toComment(
     row: CommentRow,
-    viewer: AuthUser,
+    viewer: AuthUser | null,
     likes: Pick<Comment, 'likeCount' | 'likedByMe'> = { likeCount: 0, likedByMe: false },
   ): Comment {
     const deleted = row.deletedAt !== null || row.authorStatus === UserStatus.banned;
@@ -277,7 +280,10 @@ export class CommentsService {
       deleted,
       body: deleted ? null : row.body,
       author: deleted ? null : row.author,
-      canDelete: !deleted && (row.author.id === viewer.id || viewer.role === UserRole.admin),
+      canDelete:
+        !deleted &&
+        viewer !== null &&
+        (row.author.id === viewer.id || viewer.role === UserRole.admin),
       likeCount: deleted ? 0 : likes.likeCount,
       likedByMe: !deleted && likes.likedByMe,
     };
