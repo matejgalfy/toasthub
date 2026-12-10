@@ -26,7 +26,7 @@ export interface FeedScope {
 
 /**
  * Toast sessions newest first, for the global feed on home and for a clan's feed (SPEC §4.8, §4.14, §12
- * D48, D67). Callers check access first: anyone signed in may read the global feed, only members a clan's.
+ * D48, D67, D73). Callers check access first: anyone may read the global feed, only members a clan's.
  */
 @Injectable()
 export class FeedService {
@@ -40,7 +40,7 @@ export class FeedService {
    * user leaves the feed. A clan feed also lists a member's sessions from before they joined.
    */
   async list(
-    viewerId: string,
+    viewerId: string | null,
     { cursor, limit }: PageQuery,
     scope: FeedScope = {},
   ): Promise<FeedPage> {

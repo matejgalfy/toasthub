@@ -114,7 +114,9 @@ describe('FeedList description editing (BR-TOAST-8, D71)', () => {
     expect(
       within(dialog).queryByRole('button', { name: 'One toast more' }),
     ).not.toBeInTheDocument();
-    await user.type(field, 'x'.repeat(501));
+    await user.click(field);
+    await user.paste('x'.repeat(500));
+    await user.type(field, 'x');
     expect(field).toHaveValue('x'.repeat(500));
   });
 

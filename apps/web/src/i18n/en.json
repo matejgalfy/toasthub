@@ -54,17 +54,6 @@
     "en": "English"
   },
   "pages": {
-    "landing": {
-      "title": "Toasthub",
-      "tagline": "Count your toasts, keep your streak and out-toast your friends.",
-      "features": {
-        "streak": "Keep your toast streak alive: one toast a day keeps it burning.",
-        "compete": "Compete with others in toast eating.",
-        "clans": "Team up in a clan and take on other clans.",
-        "totw": "Take a photo of your toast to enter Toast of the week."
-      },
-      "cta": "Log in with email"
-    },
     "login": {
       "title": "Log in"
     },
@@ -121,6 +110,10 @@
     }
   },
   "home": {
+    "guest": {
+      "tagline": "Count your toasts, keep your streak and out-toast your friends.",
+      "cta": "Log in with email"
+    },
     "logToast": "Toast",
     "achievementUnlocked": "Achievement unlocked: {{name}}",
     "today": {
@@ -149,6 +142,9 @@
       "body_other": "{{count}} toasts from Monday–Saturday are waiting for your ranked top-3 vote. Voting closes tonight at midnight.",
       "allYours_one": "The only eligible toast this week is yours, so you can't vote this time.",
       "allYours_other": "All {{count}} eligible toasts this week are yours, so you can't vote this time.",
+      "guestBody_one": "{{count}} toast from Monday–Saturday is up for vote. Log in to rank your top 3 before midnight.",
+      "guestBody_other": "{{count}} toasts from Monday–Saturday are up for vote. Log in to rank your top 3 before midnight.",
+      "guestCta": "Log in to vote",
       "cta": "Vote now",
       "changeCta": "Change your vote",
       "votedBadge": "Vote saved"
@@ -179,6 +175,7 @@
     "jump": "Scroll to the toasts from everyone",
     "photoAlt": "{{name}}'s photo: {{toasts}}",
     "like": "Like",
+    "likes": "Likes",
     "report": "Report",
     "editDescription": "Edit description",
     "editDescriptionDialog": {

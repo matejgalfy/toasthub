@@ -59,7 +59,19 @@ test('a used link shows an error and sends a new one', async ({ page }) => {
   await expect(page).toHaveURL('/onboarding');
 });
 
-test('logging out returns to the landing page', async ({ page }) => {
+test('guests can browse the public homepage read-only and sign in from it', async ({ page }) => {
+  await page.goto('/');
+  await expect(page).toHaveURL('/home');
+  await expect(page.getByRole('link', { name: 'Log in with email' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Log in', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Toast fact of the day' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Toast of the week' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Toasts from everyone' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Toast', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('navigation', { name: 'Main' })).toHaveCount(0);
+});
+
+test('logging out returns to the public homepage and blocks protected routes', async ({ page }) => {
   const email = uniqueEmail();
 
   await page.goto('/login');
@@ -71,8 +83,9 @@ test('logging out returns to the landing page', async ({ page }) => {
 
   await page.getByRole('link', { name: 'Settings' }).click();
   await page.getByRole('button', { name: 'Log out' }).click();
-  await expect(page).toHaveURL('/');
+  await expect(page).toHaveURL('/home');
+  await expect(page.getByRole('link', { name: 'Log in with email' })).toBeVisible();
 
-  await page.goto('/home');
+  await page.goto('/settings');
   await expect(page).toHaveURL('/login');
 });

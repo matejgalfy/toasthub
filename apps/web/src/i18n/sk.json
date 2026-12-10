@@ -54,17 +54,6 @@
     "en": "English"
   },
   "pages": {
-    "landing": {
-      "title": "Toasthub",
-      "tagline": "Počítaj svoje toasty, drž si sériu a prekonaj kamarátov.",
-      "features": {
-        "streak": "Udrž si streak toastov: stačí jeden toast denne.",
-        "compete": "Súťaž s ostatnými v jedení toastov.",
-        "clans": "Spoj sa s kamarátmi v klane a poraz ostatné klany.",
-        "totw": "Odfoť svoj toast a zapoj sa do súťaže Toast týždňa."
-      },
-      "cta": "Prihlásiť sa e-mailom"
-    },
     "login": {
       "title": "Prihlásenie"
     },
@@ -121,6 +110,10 @@
     }
   },
   "home": {
+    "guest": {
+      "tagline": "Počítaj svoje toasty, drž si sériu a prekonaj kamarátov.",
+      "cta": "Prihlásiť sa e-mailom"
+    },
     "logToast": "Toast",
     "achievementUnlocked": "Nový úspech: {{name}}",
     "today": {
@@ -157,6 +150,11 @@
       "allYours_few": "Všetky {{count}} toasty z tohto týždňa sú tvoje, takže tentokrát nemôžeš hlasovať.",
       "allYours_many": "Všetkých {{count}} toastu z tohto týždňa je tvojich, takže tentokrát nemôžeš hlasovať.",
       "allYours_other": "Všetkých {{count}} toastov z tohto týždňa je tvojich, takže tentokrát nemôžeš hlasovať.",
+      "guestBody_one": "{{count}} toast z pondelka až soboty je v hlasovaní. Prihlás sa a zoraď svoju top 3 do polnoci.",
+      "guestBody_few": "{{count}} toasty z pondelka až soboty sú v hlasovaní. Prihlás sa a zoraď svoju top 3 do polnoci.",
+      "guestBody_many": "{{count}} toastu z pondelka až soboty je v hlasovaní. Prihlás sa a zoraď svoju top 3 do polnoci.",
+      "guestBody_other": "{{count}} toastov z pondelka až soboty je v hlasovaní. Prihlás sa a zoraď svoju top 3 do polnoci.",
+      "guestCta": "Prihlásiť sa a hlasovať",
       "cta": "Hlasovať teraz",
       "changeCta": "Upraviť hlas",
       "votedBadge": "Hlas uložený"
@@ -189,6 +187,7 @@
     "jump": "Posunúť na toasty od všetkých",
     "photoAlt": "Fotka od {{name}}: {{toasts}}",
     "like": "Páči sa mi",
+    "likes": "Páči sa mi",
     "report": "Nahlásiť",
     "editDescription": "Upraviť popis",
     "editDescriptionDialog": {

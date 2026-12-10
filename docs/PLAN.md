@@ -466,7 +466,7 @@ Every business rule in SPEC §4 and where it is tested (checked in M20). Paths: 
 | BR-CLAN-3 | ☑ `a/clans/clans.int.test.ts` "is a 409 when the clan is full (BR-CLAN-3)", "approve is a 409 when the clan is full", "concurrent approvals never overfill the clan" |
 | BR-CLAN-4 | ☑ `a/clans/clans.int.test.ts` "is a 409 for the Owner (BR-CLAN-4)"; `a/clans/clans.policy.test.ts` |
 | BR-CLAN-5 | ☑ `a/clans/clans.int.test.ts` "allows one pending request at a time (BR-CLAN-5)", "cancels the creator’s pending join request", "DELETE /me/clan-request …" |
-| BR-COMMENT-1 | ☑ `a/comments/comments.int.test.ts` visibility cases; `w/features/comments/comments.test.tsx` profile dialog and shared toast thread |
+| BR-COMMENT-1 | ☑ `a/comments/comments.int.test.ts` visibility and guest read-only cases; `w/features/comments/comments.test.tsx` profile dialog, guest read-only thread and shared toast thread |
 | BR-COMMENT-2 | ☑ `packages/shared/src/comment.test.ts`; `a/comments/comments.int.test.ts` payload validation, cross-toast parents and unlimited nesting; `w/features/comments/comment-tree.test.ts` deep iterative rendering |
 | BR-COMMENT-3 | ☑ `a/comments/comments.int.test.ts` author/admin deletion, anonymous placeholders, banned authors and replies retained |
 | BR-COMMENT-4 | ☑ `a/comments/comments.int.test.ts` oldest-first pages, microsecond boundaries and creation quota |

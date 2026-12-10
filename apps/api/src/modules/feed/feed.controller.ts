@@ -4,7 +4,7 @@ import { type FeedPage, feedPageSchema, pageQuerySchema } from '@toasthub/shared
 import { createZodDto, ZodResponse } from 'nestjs-zod';
 
 import type { AuthUser } from '../auth/auth.config';
-import { CurrentUser } from '../auth/auth.decorators';
+import { OptionalAuth, OptionalUser } from '../auth/auth.decorators';
 import { FeedService } from './feed.service';
 
 export class FeedPageDto extends createZodDto(feedPageSchema) {}
@@ -16,10 +16,11 @@ class PageQueryDto extends createZodDto(pageQuerySchema) {}
 export class FeedController {
   constructor(private readonly feed: FeedService) {}
 
-  /** Every user's toast sessions, newest first (the global feed on home). */
+  /** Every user's toast sessions, newest first (the global feed on home; public, read-only for guests). */
   @Get()
+  @OptionalAuth()
   @ZodResponse({ status: 200, type: FeedPageDto })
-  list(@CurrentUser() user: AuthUser, @Query() query: PageQueryDto): Promise<FeedPage> {
-    return this.feed.list(user.id, query);
+  list(@OptionalUser() user: AuthUser | null, @Query() query: PageQueryDto): Promise<FeedPage> {
+    return this.feed.list(user?.id ?? null, query);
   }
 }

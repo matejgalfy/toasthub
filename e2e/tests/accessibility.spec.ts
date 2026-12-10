@@ -29,7 +29,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     test.use({ colorScheme });
 
     test('signed-out pages have no axe violations', async ({ page }) => {
-      for (const path of ['/', '/login', '/no-such-page']) await expectAccessible(page, path);
+      for (const path of ['/home', '/login', '/no-such-page']) await expectAccessible(page, path);
     });
 
     test('the main pages have no axe violations', async ({ page }) => {

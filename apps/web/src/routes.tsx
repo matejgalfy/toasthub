@@ -1,7 +1,8 @@
 import { Navigate, type RouteObject } from 'react-router';
 
-import { AppLayout, PublicLayout } from '@/components/layout/app-layout';
+import { AppLayout, HomeLayout, PublicLayout } from '@/components/layout/app-layout';
 import {
+  AllowGuestOrOnboarded,
   RedirectIfAuthenticated,
   RequireAdmin,
   RequireAuth,
@@ -20,7 +21,6 @@ import { ClanNewPage } from '@/pages/clan-new-page';
 import { ClanPage } from '@/pages/clan-page';
 import { ClansPage } from '@/pages/clans-page';
 import { HomePage } from '@/pages/home-page';
-import { LandingPage } from '@/pages/landing-page';
 import { LeaderboardsPage } from '@/pages/leaderboards-page';
 import { LoginPage } from '@/pages/login-page';
 import { MyToastsPage } from '@/pages/my-toasts-page';
@@ -32,15 +32,22 @@ import { VotePage } from '@/pages/vote-page';
 
 // The route tree from SPEC §9.
 export const routes: RouteObject[] = [
+  { index: true, element: <Navigate to="/home" replace /> },
+  {
+    element: <AllowGuestOrOnboarded />,
+    children: [
+      {
+        element: <HomeLayout />,
+        children: [{ path: 'home', element: <HomePage /> }],
+      },
+    ],
+  },
   {
     element: <PublicLayout />,
     children: [
       {
         element: <RedirectIfAuthenticated />,
-        children: [
-          { index: true, element: <LandingPage /> },
-          { path: 'login', element: <LoginPage /> },
-        ],
+        children: [{ path: 'login', element: <LoginPage /> }],
       },
       { path: 'auth/callback', element: <AuthCallbackPage /> },
       {
@@ -55,7 +62,6 @@ export const routes: RouteObject[] = [
       {
         element: <AppLayout />,
         children: [
-          { path: 'home', element: <HomePage /> },
           { path: 'vote', element: <VotePage /> },
           { path: 'toasts', element: <MyToastsPage /> },
           { path: 'leaderboards', element: <LeaderboardsPage /> },
