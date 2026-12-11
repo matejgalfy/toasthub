@@ -11,3 +11,6 @@ docs/PLAN.md
 # Generated: `bun run openapi`, drizzle-kit migration snapshots.
 apps/api/openapi.json
 apps/api/src/db/migrations/meta/
+
+# Vendored GoatCounter script, kept byte-for-byte as published.
+apps/web/public/count.js
